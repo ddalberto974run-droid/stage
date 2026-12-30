@@ -6,15 +6,19 @@ import { desktop } from './desktopBridge'
 import { outOfSight } from './quality'
 import { outputsNow, watchOutputs } from './sessions/outputs'
 
+let away = false
+/** the desktop app's window is minimised */
+export const isMinimized = () => away
+
 /** App mounts it once */
 export function watchMinimized() {
   let off = () => {}
   const back = () => { off(); off = () => {}; outOfSight(false) }
   const unlisten = desktop?.window?.onMinimized?.((minimized) => {
-    back()
+    back(); away = minimized
     if (!minimized) return
     const look = () => outOfSight(!outputsNow(conversation().running))
     off = watchOutputs(look); look()
   })
-  return () => { unlisten?.(); back() }
+  return () => { unlisten?.(); back(); away = false }
 }

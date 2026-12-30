@@ -3,21 +3,26 @@
 //  - keeps the characters drawing while the editor is out of sight. A browser gives a page it doesn't show no
 //    animation frames (another tab in front, the window minimised), so the output got no poses at all and stood
 //    still. While an output is open, a worker's clock (which a hidden page keeps) draws a frame for each character
-//    whose own loop has stopped (Actor.keepUp); the camera keeps running in a hidden page, so the face tracking goes on
+//    whose own loop has stopped (Actor.keepUp); the camera keeps running in a hidden page, so the face tracking goes on.
+//    So it does in the desktop app minimised in Windows, whose page is in sight and gets a frame a second (beat.ts)
 //  - tells it whether to show the LivLiv mark: on livliv.ai/stage on the free plan, as its recordings carry it. Not
 //    before the account is known (a member's output would flash it); desktop and self-hosted copies never
 import { actors } from './actors'
+import { Beat } from './beat'
 import { isOutput, onMsg, outputOpen, post } from './link'
 import { keepTime } from './cut'
 import { features } from './core/platform'
+import { isMinimized } from './outOfSight'
 import { accountNow, onAccount } from './livliv'
 import { offerPictures } from './output/pictures'
 
-let worker: Worker | null = null
+let worker: Worker | null = null, beat: Beat | null = null, frame = 0
 function tick() {
   if (!outputOpen()) { stop(); return }
   const now = performance.now()
-  actors.forEach((a) => a.keepUp(now)); keepTime()
+  // (a slow computer's page may get as few: only of a minimised one is it the window)
+  const stopped = !!beat?.look(now) && isMinimized() && !document.hidden
+  actors.forEach((a) => { a.byClock(stopped); a.keepUp(now) }); keepTime()
 }
 function start() {
   if (worker || typeof Worker === 'undefined') return
@@ -27,10 +32,11 @@ function start() {
     let loaded = false
     w.onmessage = () => { if (!loaded) { loaded = true; URL.revokeObjectURL(url) } tick() }
     w.onerror = () => { URL.revokeObjectURL(url); stop() }  // a page that refuses blob: workers: the output follows the editor while it is shown
-    worker = w
+    worker = w; beat = new Beat(performance.now())
+    frame = requestAnimationFrame(function next() { beat?.frame(); frame = requestAnimationFrame(next) })
   } catch { worker = null }  // no workers here: the output follows the editor while it is shown
 }
-function stop() { worker?.terminate(); worker = null }
+function stop() { worker?.terminate(); worker = beat = null; cancelAnimationFrame(frame); actors.forEach((a) => a.byClock(false)) }
 
 export const markShown = () => features.host === 'site' && accountNow().status !== 'unknown' && accountNow().recordMark
 

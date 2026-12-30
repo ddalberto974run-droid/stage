@@ -48,9 +48,10 @@ export function hardenSession() {
 /** LivLiv Stage's output window, what OBS captures. See-through when any scene of the project is (stage/src/link.ts
  *  outputClear), so switching scenes never closes it; a transparent window can't be resized on Windows and has no frame
  *  (the page moves it and the editor closes it).
+ *  Windows gives nothing of a minimised window to a capture, and Win+D minimises all that can be: this one can't.
  *  macOS's captures take a window whole, its title bar and round corners too: there it never has them */
 const outputWindow = (clear: boolean): BrowserWindowConstructorOptions => ({
-  useContentSize: true, autoHideMenuBar: true,
+  useContentSize: true, autoHideMenuBar: true, minimizable: process.platform !== 'win32',
   ...(clear
     ? { transparent: true, backgroundColor: '#00000000', frame: false, hasShadow: false, resizable: false, maximizable: false, fullscreenable: false }
     : { backgroundColor: '#000000', ...(process.platform === 'darwin' ? { frame: false, roundedCorners: false, hasShadow: false } : {}) }),
