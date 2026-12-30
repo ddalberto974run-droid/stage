@@ -564,7 +564,7 @@ html.output .badge.err { display: none; }
 .live-settings { width: 400px; right: 14px; top: 62px; bottom: auto; max-height: calc(100vh - 208px); overflow: auto; }
 .live-settings .section { padding:14px 0 }
 .live-settings header + .section { padding-top:4px }
-.popover.desktop-live-settings { top: 62px; right: 14px; bottom: auto; width: min(400px, calc(100vw - 28px)); max-height: calc(100dvh - 164px); }
+.popover.desktop-live-settings { top: 62px; right: 14px; bottom: auto; width: min(400px, calc(100vw - 28px)); max-height: calc(100dvh - var(--console-h, 90px) - 80px); }
 .desktop-live-settings .hint, .desktop-live-settings .field > span { overflow-wrap: anywhere; text-wrap: balance; }
 .airi-game-status .row input { min-width: 0; flex: 1; }
 .realtime-settings { position:fixed;width:min(400px,calc(100vw - 32px));max-height:calc(100dvh - 180px) }
