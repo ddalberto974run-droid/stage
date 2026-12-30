@@ -105,6 +105,10 @@ export class Actor {
   private loopAt = performance.now()
   private stepAt = 0
   private stepping = false
+  /** drawn by the worker's clock, its player's own loop at rest (byClock); drawing: the graphics card is still at the last
+   *  frame it gave (none for a character without WebGL) */
+  private clocked = false
+  private drawing: { gl: WebGL2RenderingContext; done: WebGLSync } | null = null
   private reactions: ReactionDirector
 
   constructor(canvas: HTMLCanvasElement, item: CharacterItem) {
@@ -246,11 +250,16 @@ export class Actor {
   /** Draws a frame now when the player's own loop has stood still: a browser gives a page out of sight no animation
    *  frames (another tab in front, the window minimised), and the output window would freeze. Called by a worker's
    *  clock while an output is open (outputFeed.ts); on a page in sight only after a second without a frame, so a slow
-   *  machine isn't given more to draw. The Player draws its frames in a method it keeps to itself (draw, 0.4.0);
+   *  machine isn't given more to draw, or at every turn of the clock (byClock). The Player draws its frames in a method it keeps to itself (draw, 0.4.0);
    *  without it, resize() draws one too, without time passing */
   keepUp(now: number) {
-    if (isOutput || this.item.remote || this.disposed || this.status !== 'ready' || !this.player.playing) return
-    if (now - this.loopAt < (document.hidden ? 150 : 1000)) { this.stepAt = 0; return }
+    if (isOutput || this.item.remote || this.disposed || this.status !== 'ready') return
+    if (this.clocked) {
+      if (this.player.playing) this.player.pause()  // a model just loaded plays by itself
+      if (this.busy()) return
+    }
+    else if (!this.player.playing) return
+    else if (now - this.loopAt < (document.hidden ? 150 : 1000)) { this.stepAt = 0; return }
     const gap = 1000 / this.player.maxFrameRate  // the clock ticks every 33 ms; one drawn less often waits for its turn
     if (this.stepAt && now - this.stepAt < gap - 10) return
     const dt = this.stepAt ? Math.min(Math.max(0.05, gap / 500), (now - this.stepAt) / 1000) : 1 / 30
@@ -259,6 +268,24 @@ export class Actor {
       const draw = (this.player as unknown as { draw?: (dt: number) => void }).draw
       if (typeof draw === 'function') draw.call(this.player, dt); else this.player.resize()
     } finally { this.stepping = false }
+    if (!this.clocked) return
+    const gl = can(this.format).webgl ? this.player.canvas.getContext('webgl2') : null, done = gl?.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
+    if (gl && done) { gl.flush(); this.drawing = { gl, done } }
+  }
+  /** the graphics card is still at the frame the clock gave it last. An animation frame waits for it; the clock doesn't, and
+   *  behind a game that takes all of the card frame upon frame would pile up until everything stood still for seconds */
+  private busy() {
+    if (!this.drawing) return false
+    const { gl, done } = this.drawing
+    if (!gl.isContextLost() && gl.getSyncParameter(done, gl.SYNC_STATUS) !== gl.SIGNALED) return true
+    gl.deleteSync(done); this.drawing = null
+    return false
+  }
+  /** the page gets next to no animation frames (outputFeed.ts): keepUp draws every frame until it does */
+  byClock(on: boolean) {
+    if (on === this.clocked || (on && (isOutput || this.item.remote || this.disposed || this.status !== 'ready' || !this.player.playing))) return
+    this.clocked = on; this.stepAt = 0
+    if (on) this.player.pause(); else if (!this.disposed) this.player.play()
   }
   get inputLevel() { return this.mic?.level ?? this.voice.level }
   get speaking() { return !!this.utter || (this.liveVoice?.lip?.level ?? 0) > .02 }
