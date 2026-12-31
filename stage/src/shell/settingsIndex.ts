@@ -20,7 +20,7 @@ export const SETTINGS_INDEX: SettingsEntry[] = [
   { label: '声音与语音识别', words: '声音 配音 音色 语音 识别 tts asr voice speech', tab: 'ai', section: 'speech' },
   { label: '一个密钥用于全部', words: '密钥 共用 key', tab: 'ai', section: 'speech' },
   { label: '实时通话', words: '实时 通话 realtime 语音通话', tab: 'ai', section: 'realtime' },
-  { label: '界面语言', words: '语言 language 中文 english 日本語', tab: 'general' },
+  { label: '界面语言', words: '语言 language 中文 english 日本語 français french', tab: 'general' },
   { label: '辩论模式', words: '辩论 debate 半圆 镜头 跟随 说话 camera', tab: 'general' },
   { label: '画面质量', words: '画质 质量 quality', tab: 'general' },
   { label: '标出「AI 主播」', words: 'ai 标识 标注 label', tab: 'general', site: false },

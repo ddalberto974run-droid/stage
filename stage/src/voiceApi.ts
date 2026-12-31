@@ -1,4 +1,4 @@
-import { tr } from './i18n'
+import { getLocale, tr } from './i18n'
 // The user's own speech API (bring your own key, as for the AI model): any OpenAI-compatible /audio/speech gives the
 // characters' voices, /audio/transcriptions push to talk. Presets for OpenAI, SiliconFlow (CosyVoice), Kokoro-FastAPI
 // on this computer, and anything else that speaks the same API; the key kept on this computer. A clip from it plays
@@ -17,7 +17,7 @@ import { read } from './request'
 import { aiFetch, failed, livlivNow, loadBrainConfig, ownVoicesKnown, previousModelConfig, useBrainConfig, type BrainConfig } from './brain'
 import type { Emotion, StreamingVoice } from './core/lines'
 import { modelId } from './livliv'
-import type { CharacterItem } from './scene'
+import { store, type CharacterItem } from './scene'
 import { features } from './core/platform'
 import { clearKey, readKeyed, writeKeyed } from './core/secrets'
 import { current } from './sessions/run'
@@ -104,7 +104,11 @@ const TONE: Partial<Record<Emotion, string>> = { happy: '语气开心、轻快�
 
 /** a line in `voice` (or the API's default one) as MP3 */
 export async function speakApi(s: SpeechApi, text: string, voice: string, emotion: Emotion, rate: number, signal?: AbortSignal): Promise<Blob> {
-  if (s.provider === 'voicebox') return voiceboxSpeak(voice || s.voice || defaultProfile(0), text, signal)
+  if (s.provider === 'voicebox') {
+    const chosen = store.get().talk.language
+    const prefer = chosen !== 'auto' ? chosen : getLocale() === 'fr' ? 'fr' : ''
+    return voiceboxSpeak(voice || s.voice || defaultProfile(0), text, signal, prefer)
+  }
   if (s.provider === 'qwen') {
     // as a stream: the line comes in the answer's events, never from the file Bailian leaves on its storage (bailianAudio.ts)
     const r = await aiFetch(endpoint(s, '/services/audio/tts/SpeechSynthesizer'), {

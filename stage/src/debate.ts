@@ -3,6 +3,8 @@
 export type DebateLayout = 'circle' | 'line'
 export type DebateTransition = 'ease' | 'cut'
 export type DebateShot = 'wide' | 'close' | 'reaction' | 'duo'
+export type TableSide = 'murmur' | 'pause'
+export type DebateGroup = { id: string; name: string; topic: string; members: string[] }
 export type Debate = {
   on: boolean
   layout: DebateLayout
@@ -20,6 +22,11 @@ export type Debate = {
   maxConsecutive: number
   fairnessSec: number
   inviteAfter: number
+  groups: DebateGroup[]
+  followed: string | null
+  side: TableSide
+  murmur: number
+  away: boolean
 }
 type Figure = { id: string; kind: string; x: number; y: number; w: number; h: number; hidden?: boolean }
 export type DebateStage = { width: number; height: number; items: readonly Figure[]; debate?: Debate }
@@ -28,6 +35,7 @@ export const DEBATE_OFF: Debate = {
   on: false, layout: 'circle', follow: true, transition: 'ease',
   minHold: 2, easeMs: 600, silenceWide: 1.5,
   targetMin: 15, targetMax: 25, maxUtterance: 45, maxConsecutive: 2, fairnessSec: 300, inviteAfter: 5,
+  groups: [], followed: null, side: 'murmur', murmur: 0.08, away: false,
 }
 
 const num = (v: unknown, fallback: number, min: number, max: number) =>
@@ -49,7 +57,22 @@ export function readDebate(value: unknown): Debate {
     maxConsecutive: Math.round(num(v.maxConsecutive, 2, 1, 6)),
     fairnessSec: num(v.fairnessSec, 300, 30, 1800),
     inviteAfter: Math.round(num(v.inviteAfter, 5, 2, 12)),
+    groups: readGroups(v.groups),
+    followed: typeof v.followed === 'string' ? v.followed : null,
+    side: v.side === 'pause' ? 'pause' : 'murmur',
+    murmur: num(v.murmur, 0.08, 0, 0.4),
+    away: v.away === true,
   }
+}
+
+function readGroups(value: unknown): DebateGroup[] {
+  if (!Array.isArray(value)) return []
+  return value.slice(0, 8).flatMap((g) => {
+    if (!g || typeof g !== 'object') return []
+    const o = g as Partial<DebateGroup>
+    if (typeof o.id !== 'string' || !o.id) return []
+    return [{ id: o.id.slice(0, 40), name: String(o.name ?? '').slice(0, 40) || o.id, topic: String(o.topic ?? '').slice(0, 80), members: Array.isArray(o.members) ? o.members.filter((id) => typeof id === 'string').slice(0, 12) : [] }]
+  })
 }
 
 /** circle when debate is on and the layout says so; otherwise the original line */

@@ -81,7 +81,7 @@ Hors livliv.ai/stage, une prise dure au plus 10 minutes (`MAX_SECONDS`) et **auc
 - **设置 → 通用** (`GeneralPanel.tsx`) : langue, qualité, étiquette IA.
 - **设置 → 连接** : modèle de texte et voix.
 
-Les libellés passent par `tr()` et les quatre langues de `locales/messages.ts`.
+Les libellés passent par `tr()` et les langues de `locales/messages.ts` : chinois simplifié, chinois traditionnel, anglais, japonais, et **français**. Ce fork ouvre l’interface en français. Les autres langues restent choisibles dans Réglages → Général. La langue du dialogue propose aussi le français, pour que les personnages répondent en français.
 
 ## Mode débat (ce fork)
 
@@ -90,7 +90,19 @@ Deux modules séparés, nourris par les **événements réels de lecture** (`spe
 - **Speech director** (`speechDirector.ts`) : un seul décideur, un seul locuteur. En mode débat il remplace l’ordre libre / tour / animateur. Priorité : 1) choix de l’utilisateur, 2) personnage nommé, 3) demande de parole (`askFloor`), 4) nom cité dans la dernière réplique, 5) invitation du plus silencieux. Quotas sur le temps **joué** : cible 15–25 s, maximum 45 s (la réplique est coupée), au plus 2 tours de suite, fenêtre d’équité 5 min, invitation après 5 tours sans parole. Passer son tour reste possible (silence). La pré-génération de la réplique suivante ne part que si le contexte est stable, et reste annulable (`dropAhead`).
 - **Camera director** (`cameraDirector.ts`) : quatre plans — WIDE, CLOSE sur la voix en cours, REACTION sur l’interlocuteur, DUO pour un vrai aller-retour. Défauts : maintien 2 s, fondu 600 ms, retour au plan large après 1,5 s de silence. Les regards respectent la règle des 180° (gauche regarde à droite, droite à gauche). Contrôle manuel (auto / large / près / duo) et relâchement.
 
-Réglages **par scène** (`scene.debate`), désactivés par défaut, dans le panneau scène et dans 设置 → 通用. L’arc place 2 à ~8 personnages, en 16:9 et 9:16. La sortie et l’enregistrement rejouent le même camera director.
+Réglages **par scène** (`scene.debate`), désactivés par défaut, dans le panneau scène et dans Réglages → Général. L’arc place 2 à ~8 personnages, en 16:9 et 9:16. La sortie et l’enregistrement rejouent le même camera director.
+
+### Tables de conversation
+
+Plusieurs tables peuvent parler en même temps sur le même plateau. Chaque table a un nom, un sujet et des membres. Une seule table se comporte comme le débat. Quand vous regardez, seule la table suivie est à plein volume ; les autres murmurent ou se mettent en pause. Les puces en bas de scène, et les touches `[` `]`, changent de table. La caméra cadre la table suivie. En votre absence, chaque table garde un journal horodaté ; au retour, un résumé et une relecture.
+
+### Français
+
+- Locale `fr` complète, sélectionnable, **langue par défaut** de ce fork.
+- Option **Français** dans la langue du dialogue.
+- Voix système : une voix `fr-*` est choisie pour un texte français, ou quand le dialogue est en français, au lieu de traiter tout texte latin comme de l’anglais.
+- Voicebox reçoit `fr` dans les mêmes cas.
+- La démo à trois personnages a des sous-titres français. Les voix préenregistrées de cette démo restent celles de la piste anglaise, faute d’enregistrement français.
 
 ### Suite possible
 

@@ -39,6 +39,8 @@ import { gameEnv, stageEnv } from './sessions/env'
 import { decideAction, playGame } from './sessions/games'
 import { openRealtime, type RealtimeSession } from './sessions/realtime'
 import { conversation, set, showRecord } from './sessions/state'
+import { readDebate } from './debate'
+import { startTables, stopTables } from './tableRun'
 import './output/window'
 
 export type { ConvState } from './sessions/state'
@@ -159,7 +161,9 @@ export const talk = {
   start(): (() => void) | null {
     if (conversation().running) return null
     if (loadBrainConfig().kind === 'demo' && demoFor(voices())) talk.detach()
-    set({ turns: 0 }); void startDuet(false)
+    set({ turns: 0 })
+    if (readDebate(store.get().debate).groups.filter((g) => g.members.length).length > 1) { startTables(); return () => { stopTables() } }
+    void startDuet(false)
     const mine = current()
     return () => { if (mine && current() === mine) talk.stop() }
   },
@@ -171,6 +175,7 @@ export const talk = {
   pause() { if (conversation().running) { set({ paused: true }); current()?.realtime?.pause(true); wake.wake() } },
   resume() { set({ paused: false }); current()?.realtime?.pause(holds.dialogue.size > 0); wake.wake() },
   stop() {
+    stopTables()
     cancelRestore()
     const run = current()
     holds.hearing = false; if (run) run.event = null

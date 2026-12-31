@@ -4,20 +4,23 @@ import { features } from './core/platform'
 
 export const LANGUAGES = [
   { id: 'zh-Hans', label: '简体中文' }, { id: 'zh-Hant', label: '繁體中文' },
-  { id: 'en', label: 'English' }, { id: 'ja', label: '日本語' },
+  { id: 'en', label: 'English' }, { id: 'ja', label: '日本語' }, { id: 'fr', label: 'Français' },
 ] as const
 export type Locale = (typeof LANGUAGES)[number]['id']
 const KEY = 'livliv-stage:locale'
 export function detectLocale(language: string): Locale {
   if (/^zh(?:-|$)/i.test(language)) return /Hant|TW|HK|MO/i.test(language) ? 'zh-Hant' : 'zh-Hans'
-  return /^ja(?:-|$)/i.test(language) ? 'ja' : 'en'
+  if (/^ja(?:-|$)/i.test(language)) return 'ja'
+  if (/^fr(?:-|$)/i.test(language)) return 'fr'
+  return 'en'
 }
 /** livliv.ai's own language choice (its lm_lang), for Stage served there */
 const SITE_LANG: Record<string, Locale> = { zh: 'zh-Hans', zht: 'zh-Hant', en: 'en', ja: 'ja' }
 function savedLocale(): Locale {
   try { const value = localStorage.getItem(KEY); if (LANGUAGES.some((language) => language.id === value)) return value as Locale } catch { /* Browser storage may be unavailable. */ }
   try { if (features.host === 'site') { const site = SITE_LANG[localStorage.getItem('lm_lang') ?? '']; if (site) return site } } catch { /* as above */ }
-  return typeof window === 'undefined' ? 'zh-Hans' : detectLocale(navigator.language)
+  // this fork opens in French; a saved choice still wins, and the other locales stay selectable
+  return typeof window === 'undefined' ? 'zh-Hans' : 'fr'
 }
 let locale = savedLocale()
 const listeners = new Set<() => void>()
@@ -43,7 +46,7 @@ let site = 'livliv.ai'
 export const setSiteName = (name: string) => { site = name }
 /** Source messages are keys; model names, user text and provider errors pass through unchanged. */
 export function tr(message: string, ...values: (string | number)[]) {
-  const translated = messages[message]?.[locale] ?? message
+  const translated = messages[message]?.[locale] ?? (locale === 'fr' ? messages[message]?.en : undefined) ?? message
   return (site === 'livliv.ai' ? translated : translated.replaceAll('livliv.ai', site)).replace(/\{(\d+)\}/g, (token, index: string) => values[Number(index)] === undefined ? token : String(values[Number(index)]))
 }
 if (typeof window !== 'undefined') {

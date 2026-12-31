@@ -26,3 +26,13 @@ test('a line of kanji alone is Japanese to the mouth where Japanese is chosen, o
   const { talksJapanese } = await import('../src/speech')
   assert.deepEqual([['ja', 'zh-Hans'], ['auto', 'ja'], ['auto', 'zh-Hans'], ['auto', 'en'], ['zh', 'ja'], ['en', 'ja']].map(([language, locale]) => talksJapanese(language, locale)), [true, true, false, false, false, false])
 })
+
+test('French text, or a French dialogue choice, asks for a French voice', async () => {
+  const { looksFrench, spokenLang } = await import('../src/speech')
+  assert.equal(looksFrench('Bonjour, ça va ?'), true)
+  assert.equal(looksFrench('Hello there'), false)
+  assert.equal(spokenLang('Hello there', 'fr', 'en'), 'fr')
+  assert.equal(spokenLang('Hello there', 'auto', 'fr'), 'fr')
+  assert.equal(spokenLang('Hello there', 'auto', 'en'), 'en')
+  assert.equal(spokenLang('你好', 'auto', 'fr'), 'zh')
+})

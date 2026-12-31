@@ -164,7 +164,7 @@ export type Talk = {
   interrupt: 0 | 1 | 2
   /** your line cuts in at once (else after the current line) */
   cutIn: boolean
-  language: 'auto' | 'zh' | 'en' | 'ja'
+  language: 'auto' | 'zh' | 'en' | 'ja' | 'fr'
   /** answering viewers' messages (danmaku.ts): 0 never, 1 now and then, 2 often */
   danmaku: 0 | 1 | 2
   triggersOn: boolean

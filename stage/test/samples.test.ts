@@ -22,6 +22,7 @@ test('the interface\'s language picks the words and the tags; the voice keeps re
   assert.equal(cardOf(mira).gender, 'f'); assert.equal(cardOf(mira).persona, mira.en!.persona)
   setLocale('ja'); assert.equal(cardOf(mira).tagline, mira.ja!.tagline)
   setLocale('zh-Hant'); assert.equal(wordsOf(mira).persona, mira.persona, 'Chinese as written'); assert.deepEqual(tagsOf(mira), mira.tags)
+  setLocale('fr'); assert.equal(wordsOf(mira).tagline, mira.en!.tagline); assert.deepEqual(tagsOf(mira), ['VTuber', 'girl'])
   setLocale('zh-Hans')
 })
 

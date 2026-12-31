@@ -59,9 +59,22 @@ export const cameraManual = () => manual
 export function setCameraManual(next: ManualShot) { manual = next; manualSubs.forEach((f) => f()) }
 export function onCameraManual(f: () => void) { manualSubs.add(f); return () => { manualSubs.delete(f) } }
 
+/** the followed table, framed together; null when there is only one table or none */
+export function groupCrop(scene: DebateStage): Crop | null {
+  const debate = readDebate(scene.debate)
+  const groups = debate.groups.filter((g) => g.members.length)
+  if (groups.length < 2) return null
+  const group = groups.find((g) => g.id === debate.followed) ?? groups[0]
+  const cast = scene.items.filter((i) => i.kind === 'character' && !i.hidden && group.members.includes(i.id))
+  if (!cast.length) return null
+  if (cast.length === 1) return speakerCrop(cast[0], scene.width, scene.height, sideOf(scene, cast[0]))
+  const left = cast.reduce((a, b) => a.x <= b.x ? a : b), right = cast.reduce((a, b) => a.x + a.w >= b.x + b.w ? a : b)
+  return duoCrop(left, right, scene.width, scene.height)
+}
+
 export function shotCrop(scene: DebateStage, shot: DebateShot, who: string | null, other: string | null): Crop {
   const W = scene.width, H = scene.height
-  if (shot === 'wide') return wideCrop(W, H)
+  if (shot === 'wide') return groupCrop(scene) ?? wideCrop(W, H)
   if (shot === 'duo') {
     const a = figure(scene, who), b = figure(scene, other)
     if (a && b) return duoCrop(a, b, W, H)
@@ -101,6 +114,12 @@ export class CameraDirector {
     const debate = readDebate(scene.debate)
     const wide = wideCrop(scene.width, scene.height)
     if (!debate.on || (!debate.follow && !manual)) { this.reset(); return wide }
+    // a speaker outside the followed table does not steal the shot
+    const groups = debate.groups.filter((g) => g.members.length)
+    if (groups.length > 1 && cue.speaker) {
+      const group = groups.find((g) => g.id === debate.followed) ?? groups[0]
+      if (!group.members.includes(cue.speaker)) cue = { ...cue, speaker: null }
+    }
 
     if (cue.speaker && cue.speaker !== this.playWho) { this.playWho = cue.speaker; this.playStart = t }
     if (!cue.speaker) { this.playWho = null; this.playStart = null }

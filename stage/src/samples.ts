@@ -19,7 +19,7 @@ const TAGS: Record<string, { en: string; ja: string }> = {
   少女: { en: 'girl', ja: '少女' }, 少年: { en: 'boy', ja: '少年' }, 街头: { en: 'street', ja: 'ストリート' },
   长发: { en: 'long hair', ja: 'ロングヘア' }, 短发: { en: 'short hair', ja: 'ショートヘア' }, 学院: { en: 'school', ja: '学園' },
 }
-const language = () => { const l = getLocale(); return l.startsWith('ja') ? 'ja' : l.startsWith('en') ? 'en' : null }
+const language = () => { const l = getLocale(); return l.startsWith('ja') ? 'ja' : l.startsWith('en') || l.startsWith('fr') ? 'en' : null }
 /** a sample's words in the interface's language: English or Japanese where it has them, else its own */
 export const wordsOf = (s: Sample): Words => { const l = language(); return (l && s[l]) || s }
 /** its tags in the interface's language */

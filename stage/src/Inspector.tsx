@@ -11,7 +11,7 @@ import { actors, onActors } from './actors'
 import { talk, useConversation } from './conversation'
 import {
   bubbleFor, characters, participants, COLORS, DRIVERS, GAZES, LENGTHS, MOTIONS, arrange, reshape, store, SUB_STYLES, useScene,
-  type CharacterItem, type Item, type SubtitleItem, type TextItem,
+  type CharacterItem, type Item, type SubtitleItem, type TextItem, uid,
 } from './scene'
 import { onVoices, voices } from './speech'
 import { modelId, systemVoiceOf, useAccount, voiceLine, voicesOf, type Voices } from './livliv'
@@ -439,8 +439,28 @@ function DebateSettings() {
       <div className="field"><span>{tr("手动镜头")}</span>
         <Seg value={cameraManual()?.shot ?? 'auto'} options={[{ id: 'auto', label: '自动' }, { id: 'wide', label: '全景' }, { id: 'close', label: '近景' }, { id: 'duo', label: '双人' }]} set={(shot) => setCameraManual(shot === 'auto' ? null : { shot: shot as 'wide' | 'close' | 'duo' })} />
       </div>
+      <TableSettings />
     </>}
   </Section>
+}
+
+function TableSettings() {
+  const { scene } = useScene(), debate = readDebate(scene.debate)
+  const cast = participants(scene)
+  const save = (groups: typeof debate.groups) => store.setDebate({ groups, followed: debate.followed && groups.some((g) => g.id === debate.followed) ? debate.followed : groups[0]?.id ?? null })
+  return <>
+    <p className="hint">{tr('各桌分开聊。只有一桌时，和现在的辩论一样。')}</p>
+    {debate.groups.map((g) => <div key={g.id} className="field">
+      <input aria-label={tr('桌名')} value={g.name} onChange={(e) => save(debate.groups.map((x) => x.id === g.id ? { ...x, name: e.target.value } : x))} />
+      <input aria-label={tr('这桌的话题')} value={g.topic} placeholder={tr('这桌的话题')} onChange={(e) => save(debate.groups.map((x) => x.id === g.id ? { ...x, topic: e.target.value } : x))} />
+      <div className="row">{cast.map((c) => <label key={c.id} className="switch"><span>{c.name}</span><input type="checkbox" checked={g.members.includes(c.id)} onChange={(e) => save(debate.groups.map((x) => x.id === g.id ? { ...x, members: e.target.checked ? [...x.members, c.id] : x.members.filter((id) => id !== c.id) } : x))} /><i /></label>)}</div>
+      <button onClick={() => save(debate.groups.filter((x) => x.id !== g.id))}>{tr('去掉这桌')}</button>
+    </div>)}
+    <button onClick={() => save([...debate.groups, { id: uid(), name: tr('桌 {0}', debate.groups.length + 1), topic: '', members: [] }])}>{tr('加一桌')}</button>
+    <div className="field"><span>{tr('其他桌')}</span><Seg value={debate.side} options={[{ id: 'murmur' as const, label: '低声' }, { id: 'pause' as const, label: '暂停' }]} set={(side) => store.setDebate({ side })} /></div>
+    <Slider label={tr('低声音量')} value={debate.murmur} min={0} max={0.3} step={0.02} show={`${Math.round(debate.murmur * 100)}%`} set={(murmur) => store.setDebate({ murmur })} />
+    <Switch label={tr('我先离开')} on={debate.away} set={(away) => store.setDebate({ away })} hint={tr('离开时每桌自己聊。回来后可以看到摘要。')} />
+  </>
 }
 
 const KIND_ICON = { character: UserRound, subtitle: Captions, text: Type, image: ImageIcon, widget: Radio }

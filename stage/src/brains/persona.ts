@@ -37,10 +37,10 @@ export function personaOf(c: Pick<CharacterItem, 'name' | 'cardName' | 'persona'
   return { name: c.name, cardName: c.cardName, persona: c.persona.slice(0, CARD_LIMITS.persona), style: c.style?.slice(0, CARD_LIMITS.style), relationship: c.relationship, stance: c.stance, examples: c.examples ?? [], tagline: c.tagline, ...(c.greeting ? { greeting: c.greeting } : {}), language, scope }
 }
 
-/** the language example lines are in (kana: Japanese; Chinese characters: Chinese; else English) */
-export function linesLanguage(lines: string[]): 'zh' | 'en' | 'ja' {
+/** the language example lines are in (kana: Japanese; Chinese characters: Chinese; French accents: French; else English) */
+export function linesLanguage(lines: string[]): 'zh' | 'en' | 'ja' | 'fr' {
   const t = lines.join(' ')
-  return /[\u3040-\u30ff]/.test(t) ? 'ja' : /[\u4e00-\u9fff]/.test(t) ? 'zh' : 'en'
+  return /[\u3040-\u30ff]/.test(t) ? 'ja' : /[\u4e00-\u9fff]/.test(t) ? 'zh' : /[àâäéèêëïîôùûüçœæ]/i.test(t) ? 'fr' : 'en'
 }
 
 /** a card says the name it was written with; the character may have been renamed since */
@@ -56,7 +56,7 @@ export const HONEST = {
 
 /** Stage's own brain: the opening lines of its prompt. `said`: the language the line will be in (example lines pull a
  *  reply into their own language, so they go in only when the reply is in it); `opening`: nothing has been said yet */
-export function brainPersona(p: PersonaSpec, said: 'zh' | 'en' | 'ja', opening = false): string[] {
+export function brainPersona(p: PersonaSpec, said: 'zh' | 'en' | 'ja' | 'fr', opening = false): string[] {
   return [
     p.scope === 'private' ? `你扮演「${p.name}」，正在与用户和在场角色聊天。` : `你在一个多角色同框的直播 / 视频里扮演「${p.name}」。`,
     HONEST.zh,
@@ -76,6 +76,7 @@ export function airiIdentity(p: PersonaSpec) {
     zh: 'Reply in Simplified Chinese.',
     en: 'Reply in English.',
     ja: 'Reply in Japanese.',
+    fr: 'Reply in French.',
   }[p.language]
   return [
     'You are ' + JSON.stringify(p.name) + ', the character ' + (p.scope === 'public' ? 'currently performing in ' + PRODUCT.name : 'in a private ' + PRODUCT.name + ' conversation') + '. Use only this character\'s identity.',
@@ -148,7 +149,7 @@ export function airiIdentityWithCast(
 
 /** a realtime call: its instructions, with the stage's topic and how deep the talk goes */
 export function realtimeInstructions(p: PersonaSpec, show: { topic: string; depth?: Talk['depth'] }) {
-  const language = { auto: '跟随用户当前说话的语言。', zh: '使用中文。', en: 'Speak English.', ja: '日本語で話してください。' }[p.language]
+  const language = { auto: '跟随用户当前说话的语言。', zh: '使用中文。', en: 'Speak English.', ja: '日本語で話してください。', fr: 'Parlez français.' }[p.language]
   return [
     `你在实时语音通话中扮演「${p.name}」，正在和操作者交谈。`,
     HONEST.zh,

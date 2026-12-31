@@ -23,10 +23,12 @@ export const usableProfiles = (profiles: readonly VoiceboxProfile[]) => openProf
 
 /** the language a line is said in, as Voicebox names it: from its writing (kana, hangul, Chinese characters, letters),
  *  else the voice's own */
-export function lineLanguage(text: string, voice = '') {
+export function lineLanguage(text: string, voice = '', prefer = '') {
   if (/[぀-ヿ]/.test(text)) return 'ja'
   if (/[가-힯]/.test(text)) return 'ko'
   if (/[一-鿿]/.test(text)) return 'zh'
+  if (prefer === 'fr' || prefer === 'en' || prefer === 'zh' || prefer === 'ja') return prefer
+  if (/[àâäéèêëïîôùûüçœæ]/i.test(text) || /\b(je|tu|nous|vous|bonjour|merci|avec|dans|pour|une|des|est)\b/i.test(text)) return 'fr'
   if (/[a-z]/i.test(text)) return 'en'
   return /^[a-z]{2}$/.test(voice) ? voice : 'en'
 }
@@ -99,11 +101,11 @@ async function giveUpWith<T>(signal: AbortSignal | undefined, run: (id: string) 
 const unavailable = () => new Error(tr('Voicebox 只能在 {0} 桌面版里用', PRODUCT.name))
 
 /** a line said in this Voicebox profile, as a WAV */
-export async function voiceboxSpeak(profile: string, text: string, signal?: AbortSignal): Promise<Blob> {
+export async function voiceboxSpeak(profile: string, text: string, signal?: AbortSignal, prefer = ''): Promise<Blob> {
   const b = bridge()
   if (!b) throw unavailable()
   if (!profile) throw new Error(voiceboxError('no-profiles'))
-  const known = state.profiles.find((p) => p.id === profile), language = lineLanguage(text, known?.language)
+  const known = state.profiles.find((p) => p.id === profile), language = lineLanguage(text, known?.language, prefer)
   if (known && !known.ready) throw new Error(voiceboxError('no-model'))
   const r = await giveUpWith(signal, (id) => b.speak(id, { profile, text, ...(known?.size ? { size: known.size } : {}) }, language))
   signal?.throwIfAborted()

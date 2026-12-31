@@ -31,6 +31,7 @@ import { WIDGET_LABEL } from './widgets'
 import { toolbarPlace } from './toolbarPlace'
 import { cropTransform, wideCrop, type Crop } from './debate'
 import { CameraDirector } from './cameraDirector'
+import { TableBar } from './TableBar'
 import { speechNow } from './speechEvents'
 
 export type Insets = { top: number; right: number; bottom: number; left: number }
@@ -121,6 +122,7 @@ export function Stage({ insets, empty, onMenu, zoom, setZoom, mark = false, bar 
         </div>
         {showsAI(scene) && <AiLabel w={scene.width} h={scene.height} />}
         {mark && <Mark w={scene.width} h={scene.height} />}
+        <TableBar />
       </div>
       {edit && (
         <div className="overlay" style={{ left, top, width: w, height: h }}>

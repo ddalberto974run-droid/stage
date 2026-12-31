@@ -19,6 +19,7 @@ import { pictureDrawn } from './output/pictures'
 import { length, livlivLine, type Clip } from './livliv'
 import { activeSpeech, apiVoice, sessionRoute, speakApi, speakLive, speechProviderOf, voiceRoute } from './voiceApi'
 import { crowd, released } from './contexts'
+import { tableGain } from './tables'
 import { mediapipeBase } from './host'
 
 const FACE_MODEL = { wasmUrl: mediapipeBase + 'wasm', modelUrl: mediapipeBase + 'face_landmarker.task' }
@@ -292,7 +293,7 @@ export class Actor {
   get audio() { return this.liveVoice?.output.stream ?? this.voice.stream }
   /** Already mixed at the character's real volume; recording must not apply that gain a second time. */
   get liveAudio() { return this.liveVoice?.output.stream ?? null }
-  private get volume() { return this.item.muted ? 0 : this.item.tuning.volume * busGain('characters') }
+  private get volume() { return this.item.muted ? 0 : this.item.tuning.volume * busGain('characters') * tableGain(this.item.id) }
   private syncVolume() {
     const volume = this.volume
     this.voice.volume = volume
@@ -568,7 +569,7 @@ export class Actor {
       onStart?.()
     }
     this.systemVoice = !take.clip && take.aloud
-    const u = take.clip ? this.play(take.clip, take.text, beginReactions) : take.aloud && this.volume > 0 ? say(take.text, this.item.voice, this.volume) : quiet(take.text, take.mute)
+    const u = take.clip ? this.play(take.clip, take.text, beginReactions) : take.aloud && this.volume > 0 ? say(take.text, this.item.voice, this.volume, store.get().talk.language, getLocale()) : quiet(take.text, take.mute)
     if (!take.clip) beginReactions()
     this.utter = u; changed()
     const cancel = () => { if (this.utter === u) this.silence() }

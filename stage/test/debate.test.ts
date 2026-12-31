@@ -18,6 +18,7 @@ const on = { on: true, layout: 'circle' as const, follow: true, transition: 'cut
 test('debate defaults stay off, with camera and quota defaults', () => {
   const d = readDebate(undefined)
   assert.equal(d.on, false); assert.equal(d.minHold, 2); assert.equal(d.easeMs, 600); assert.equal(d.silenceWide, 1.5)
+  assert.deepEqual(d.groups, []); assert.equal(d.side, 'murmur'); assert.equal(d.away, false)
   assert.equal(d.maxUtterance, 45); assert.equal(d.maxConsecutive, 2); assert.equal(d.inviteAfter, 5)
 })
 
