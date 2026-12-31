@@ -98,10 +98,10 @@ export function StartOptionsCard({ goal, partner, onClose }: { goal: Goal; partn
     <section className="option-row limits">
       <h3>{tr('上限')}</h3>
       {/* a 直播间 keeps its own limits (30 minutes unless changed, a minute at the least); a chat its own (60) */}
-      {toRoom ? <label className="field"><span>{tr('时长')}</span><select value={live.minutes} disabled={conv.running} onChange={(e) => liveSetup.set({ minutes: +e.target.value })}>{[1, 15, 30, 60, 120].map((m) => <option key={m} value={m}>{tr('{0} 分钟', m)}</option>)}</select></label>
-        : !lines && <label className="field"><span>{tr('时长')}</span><select value={t.chatMinutes ?? 60} disabled={conv.running} onChange={(e) => store.setTalk({ chatMinutes: +e.target.value })}>{[15, 30, 60, 120].map((m) => <option key={m} value={m}>{tr('{0} 分钟', m)}</option>)}</select></label>}
-      <label className="field"><span>{tr('最多几句')}</span><input ref={limitRef} type="number" min={1} max={lines ? 60 : 500} disabled={conv.running} value={toRoom ? live.maxGenerations : lines ? conv.limit : t.chatGenerations ?? 100}
-        onChange={(e) => { const n = +e.target.value; if (!Number.isInteger(n) || n < 1) return; if (toRoom) { if (n <= 500) liveSetup.set({ maxGenerations: n }) } else if (lines) talk.setLimit(n); else if (n <= 500) store.setTalk({ chatGenerations: n }) }} /></label>
+      {toRoom ? <label className="field"><span>{tr('时长')}</span><select value={live.minutes} disabled={conv.running} onChange={(e) => liveSetup.set({ minutes: +e.target.value })}><option value={0}>{tr('不限')}</option>{[1, 15, 30, 60, 120].map((m) => <option key={m} value={m}>{tr('{0} 分钟', m)}</option>)}</select></label>
+        : !lines && <label className="field"><span>{tr('时长')}</span><select value={t.chatMinutes ?? 60} disabled={conv.running} onChange={(e) => store.setTalk({ chatMinutes: +e.target.value })}><option value={0}>{tr('不限')}</option>{[15, 30, 60, 120].map((m) => <option key={m} value={m}>{tr('{0} 分钟', m)}</option>)}</select></label>}
+      <label className="field"><span>{tr('最多几句')}</span><input ref={limitRef} type="number" min={0} disabled={conv.running} value={toRoom ? live.maxGenerations : lines ? (Number.isFinite(conv.limit) ? conv.limit : 0) : t.chatGenerations ?? 100}
+        onChange={(e) => { const n = +e.target.value; if (!Number.isInteger(n) || n < 0) return; if (toRoom) liveSetup.set({ maxGenerations: n }); else if (lines) talk.setLimit(n); else store.setTalk({ chatGenerations: n }) }} /></label>
     </section>
     <details className="advanced"><summary>{tr('更多：语言、节奏、谁先说')}</summary>
       <label className="field"><span>{tr('说什么语言')}</span><select value={t.language} onChange={(e) => store.setTalk({ language: e.target.value as typeof t.language })}><option value="auto">{tr('跟话题一样')}</option><option value="zh">{tr('中文')}</option><option value="en">English</option><option value="ja">{tr('日本語')}</option><option value="fr">{tr('法语')}</option></select></label>

@@ -20,6 +20,7 @@ import { length, livlivLine, type Clip } from './livliv'
 import { activeSpeech, apiVoice, sessionRoute, speakApi, speakLive, speechProviderOf, voiceRoute } from './voiceApi'
 import { crowd, released } from './contexts'
 import { tableGain } from './tables'
+import { loadBrainConfig } from './brain'
 import { mediapipeBase } from './host'
 
 const FACE_MODEL = { wasmUrl: mediapipeBase + 'wasm', modelUrl: mediapipeBase + 'face_landmarker.task' }
@@ -515,11 +516,13 @@ export class Actor {
   /** recorded: its voice, made already (the demo's); line: the line this is a sentence of (a livliv.ai voice is paid by
    *  the line: the sentences of one share its charge) */
   async prepare(text: string, emotion: Emotion, aloud = true, signal?: AbortSignal, recorded?: string, line?: string): Promise<Take> {
-    const v = this.item.voice, wanted = aloud ? voiceRoute(this.item) : 'none', route = aloud ? sessionRoute(this.item) : 'none'
+    const v = this.item.voice, wanted = aloud ? voiceRoute(this.item) : 'none'
+    // the French demo has no recording: the free system voice says the line
+    const route = aloud ? (loadBrainConfig().kind === 'demo' && !recorded && sessionRoute(this.item) === 'none' ? 'system' : sessionRoute(this.item)) : 'none'
     // livliv.ai's voice wasn't this character's when the session started: subtitles, never points (sessions/spend.ts);
     // its card says your own service, which has stopped: subtitles too
     this.voiceCause = undefined
-    this.voiceError = wanted !== route ? tr('这次会话开始时它没用 livliv.ai 的声音：这句只出字幕')
+    this.voiceError = wanted !== route && route !== 'system' ? tr('这次会话开始时它没用 livliv.ai 的声音：这句只出字幕')
       : aloud && v.source === 'api' && route === 'none' ? tr('它的声音接口停了，这句只出字幕') : ''
     if (recorded && aloud) {
       const r = await fetch(recorded, { signal })

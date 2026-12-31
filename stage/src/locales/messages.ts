@@ -2137,4 +2137,6 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
   "回来：各桌摘要": {"zh-Hans": "回来：各桌摘要", "zh-Hant": "回來：各桌摘要", "en": "Back: table summaries", "ja": "戻る：テーブルの要約", "fr": "Retour : résumés des tables"},
   "重放这一桌": {"zh-Hans": "重放这一桌", "zh-Hant": "重放這一桌", "en": "Replay this table", "ja": "このテーブルを再生", "fr": "Rejouer cette table"},
   "法语": {"zh-Hans": "法语", "zh-Hant": "法語", "en": "French", "ja": "フランス語", "fr": "Français"},
+  "不限时长": {"zh-Hans": "不限时长", "zh-Hant": "不限時長", "en": "No time limit", "ja": "時間制限なし", "fr": "Sans limite de durée"},
+  "不限": {"zh-Hans": "不限", "zh-Hant": "不限", "en": "No limit", "ja": "制限なし", "fr": "Sans limite"},
 }

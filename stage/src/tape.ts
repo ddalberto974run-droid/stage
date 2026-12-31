@@ -78,8 +78,8 @@ export function offTape(take: Pick<Take, 't0' | 'cuts'>, t: number) {
   return ms
 }
 
-/** the longest take: about 45 MB of poses for three characters, an 8 Mbit/s video of some 600 MB */
-export const MAX_SECONDS = 10 * 60
+/** no clock stops a take: it runs until you stop it, or until the browser runs out of memory */
+export const MAX_SECONDS = Number.POSITIVE_INFINITY
 
 /** failure: a sound that stopped being taken down (its recorder failed); the take ends there, and keeps what it has */
 export type Recorder = { take: Take; readonly inputError: Error | null; readonly failure: Error | null; stop(): Promise<Take>; cancel(): void }

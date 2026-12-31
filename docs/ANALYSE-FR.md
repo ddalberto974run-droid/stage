@@ -73,7 +73,7 @@ Les sous-titres (`Stage.tsx` `SubtitleView`, `paint.subtitleAt`) s’affichent p
 3. Les silences entre répliques d’une conversation peuvent être coupés (`cuts`), sauf micro.
 4. `render.ts` `renderTake` : redessine, mixe, encode H.264 + AAC (MediaBunny / WebCodecs), écrit un MP4.
 
-Hors livliv.ai/stage, une prise dure au plus 10 minutes (`MAX_SECONDS`) et **aucun** filigrane Stage n’est ajouté. Sur le site officiel, le forfait imposait 30 s + marque LivLiv (gratuit) ou 5 min sans marque (membre) — voir plus bas.
+Dans ce fork, une prise n’a **pas de durée maximale** : elle s’arrête quand vous l’arrêtez, ou si le navigateur manque de mémoire. **Aucun** filigrane Stage n’est ajouté. Sur le site officiel d’origine, le forfait imposait 30 s + marque LivLiv (gratuit) ou 5 min sans marque (membre).
 
 ## Réglages
 
@@ -116,12 +116,16 @@ Ce dépôt est un fork d’usage personnel. Les mécanismes de facturation du se
 
 | Avant | Dans ce fork |
 |---|---|
-| Sur livliv.ai/stage : enregistrement 30 s + marque LivLiv (gratuit), 5 min sans marque (membre) | Toujours 10 minutes, **sans** marque ajoutée par Stage (`takeLimit`, `markShown`, `paintMark`) |
+| Sur livliv.ai/stage : enregistrement 30 s + marque LivLiv (gratuit), 5 min sans marque (membre) | **Sans limite de durée** et **sans** marque ajoutée par Stage (`takeLimit`, `markShown`, `paintMark`) |
 | `features.points` vrai sur le site et l’app bureau : interrupteur « 用 livliv.ai », voix et texte facturés en points | `points` toujours faux : pas de points, pas d’invite à se connecter pour utiliser **ses** VRM / voix / clés |
 | Défaut du texte : livliv.ai si session présente | Défaut : modèle **à soi** (Ollama en suggestion, LM Studio via « 其他 », ou toute API compatible OpenAI) |
 | Import d’un personnage cloud manquant : « connectez-vous » | Message neutre ; l’import de fichiers locaux n’a jamais exigé de compte |
 | Onglet compte / recherche « 用 livliv.ai » | Masqués tant que les points sont coupés |
 
-Restent disponibles, sans obligation : la démo locale (voix préenregistrées), les clés personnelles, Ollama / LM Studio, Voicebox sur le bureau, Kokoro, les voix système. L’étiquette optionnelle « AI 主播 » n’est pas un péage : c’est un marquage de transparence, toujours réglable.
+Restent disponibles, sans obligation : la démo locale, les clés personnelles, Ollama / LM Studio, Voicebox sur le bureau, Kokoro, les voix système.
+
+La démo française (deux ou trois personnages) dit ses répliques en français. Il n’y a pas de fichiers audio français préenregistrés : la voix est la lecture système gratuite, choisie en français quand une voix `fr-*` est disponible. Les démos chinoise, anglaise et japonaise gardent leurs enregistrements. La lecture système ne s’enregistre pas dans le MP4 : pour une vidéo avec voix, branchez une voix API ou Voicebox.
+
+Les discussions, le direct et l’appel temps réel ont un réglage **Sans limite** (durée et nombre de générations à 0). Les plafonds techniques qui restent (taille d’un fichier de personnage, nombre de contextes WebGL du navigateur, effet sonore de 30 s) ne sont pas des péages. L’étiquette optionnelle « AI 主播 » n’est pas un péage : c’est un marquage de transparence, toujours réglable.
 
 Les mentions de copyright LivLiv dans À propos, NOTICE et LICENSE ne sont pas des filigranes d’enregistrement : elles restent.

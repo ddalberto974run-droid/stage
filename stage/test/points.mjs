@@ -21,7 +21,7 @@ try {
   await page.waitForFunction(() => window.__stage?.store)
   assert.equal(await page.evaluate(async () => (await import('/src/core/platform.ts')).features.points), false)
   assert.equal(await page.evaluate(async () => (await import('/src/recording.ts')).takeLimit().mark), false)
-  assert.ok((await page.evaluate(async () => (await import('/src/recording.ts')).takeLimit().seconds)) >= 600)
+  assert.equal(await page.evaluate(async () => (await import('/src/recording.ts')).takeLimit().seconds), Infinity)
   await page.evaluate(async () => (await import('/src/shell/ui.ts')).ui.openModels('chat'))
   await page.locator('.settings').waitFor()
   assert.equal(await page.locator('.connect-section.livliv').count(), 0, 'no points switch')

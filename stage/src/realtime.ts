@@ -35,7 +35,7 @@ export function loadRealtime(): RealtimeSettings {
     for (const key of ['base', 'key', 'model', 'voice'] as const) if (typeof value[key] === 'string') settings[key] = value[key]
     if (typeof value.semantic === 'boolean') settings.semantic = value.semantic
     if ([300, 450, 700].includes(value.silence)) settings.silence = value.silence
-    if ([1, 5, 15, 30].includes(value.minutes)) settings.minutes = value.minutes
+    if (value.minutes === 0 || [1, 5, 15, 30, 60, 120].includes(value.minutes)) settings.minutes = value.minutes
     return settings
   } catch { return realtimeDefaults() }
 }
@@ -112,7 +112,7 @@ export async function startRealtime(settings: RealtimeSettings, characterId: str
   if (!config.key || !config.base || !config.model) { set({ phase: 'error', error: tr('请配置实时通话的接口地址、模型和密钥') }); return }
   try { saveRealtime(settings) } catch { /* The active call can use unsaved settings. */ }
   cancelPtt()
-  const until = Date.now() + Math.max(1, Math.min(30, settings.minutes)) * 60_000
+  const until = settings.minutes ? Date.now() + Math.max(1, settings.minutes) * 60_000 : 0
   set({ phase: 'connecting', character: characterId, until, error: '' })
   const sound = actor.realtimeVoice()
   const micContext = new AudioContext(), micOutput = micContext.createMediaStreamDestination(), micReady = micContext.resume()
@@ -343,7 +343,7 @@ export async function startRealtime(settings: RealtimeSettings, characterId: str
   connection = config.transport === 'websocket' && config.socket
     ? new RealtimeSocket({ ...options, socket: config.socket }, handlers, { open: openSocket, microphone: openMicrophone, capture: captureMicrophone, player: pcmPlayer })
     : new RealtimeConnection(options, handlers, { peer: () => new RTCPeerConnection(), microphone: openMicrophone, exchange: aiFetch })
-  timer = window.setTimeout(() => sink!.end('', tr('已达到本次时长上限')), Math.max(0, until - Date.now()))
+  if (until) timer = window.setTimeout(() => sink!.end('', tr('已达到本次时长上限')), Math.max(0, until - Date.now()))
   offActors = onActors(() => { if (!finished && (actors.get(characterId) !== actor || actor.item.lines !== 'ai' || actor.status !== 'ready')) sink!.end('', tr('实时通话角色已离开')) })
   offFrame = onFrame((value) => {
     if (value !== actor || finished || paused || !turnOpen || hearing || cancellation) return

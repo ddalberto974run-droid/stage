@@ -9,7 +9,7 @@ export class GenerationLimit extends Error {}
 
 export type Budget = { generations: number; generationLimit: number }
 /** no generation left */
-export const spent = (budget: Budget) => budget.generations >= budget.generationLimit
+export const spent = (budget: Budget) => budget.generationLimit > 0 && budget.generations >= budget.generationLimit
 /** the count with one more generation */
 export const counted = (budget: Budget) => ({ generations: budget.generations + 1 })
 /** one more generation, or GenerationLimit when none is left: the count to set */
@@ -24,25 +24,26 @@ export type LiveOptions = {
   minutes: number; maxGenerations: number; warmupSeconds: number | null; textOnly: boolean
   airi?: { windowId: string; game?: AiriGameConfig; actorId?: string; shareVision?: boolean }
 }
-/** AI 直播's options within bounds: 1–240 minutes (30 when unset), 1–500 generations (100), a warm-up of 30, 60 or 120 s,
+/** AI 直播's options: 0 minutes or 0 generations means no cap; otherwise at least 1. A warm-up of 30, 60 or 120 s,
  *  none, or automatic (null) */
 export function liveLimits(options: LiveOptions): LiveOptions {
   const warmup = options.warmupSeconds
+  const minutes = Math.round(options.minutes), generations = Math.round(options.maxGenerations)
   return {
-    minutes: Math.max(1, Math.min(240, Math.round(options.minutes) || 30)), maxGenerations: Math.max(1, Math.min(500, Math.round(options.maxGenerations) || 100)),
+    minutes: minutes === 0 ? 0 : Math.max(1, minutes || 30), maxGenerations: generations === 0 ? 0 : Math.max(1, generations || 100),
     warmupSeconds: warmup === null ? null : [30, 60, 120].includes(warmup) ? warmup : 0, textOnly: options.textOnly, airi: options.airi,
   }
 }
 /** the warm-up in effect: the one chosen, else (automatic) a line every 30 seconds while no chat source (Twitch) is
  *  connected, so a 直播间 without one doesn't sit silent, and none while one is */
 export const warmupNow = (seconds: number | null, chatConnected: boolean) => seconds ?? (chatConnected ? 0 : 30)
-/** 持续聊天's limits from the stage's talk settings: 1–240 minutes (60 when unset) and 1–500 generations (100); a
- *  realtime call counts its generations the same way */
+/** 持续聊天's limits from the stage's talk settings. 0 means no cap. Unset stays 60 minutes and 100 generations. */
 export function chatLimits(talk: { chatMinutes?: number; chatGenerations?: number }) {
-  return { minutes: Math.max(1, Math.min(240, talk.chatMinutes ?? 60)), generations: Math.max(1, Math.min(500, talk.chatGenerations ?? 100)) }
+  const minutes = talk.chatMinutes ?? 60, generations = talk.chatGenerations ?? 100
+  return { minutes: minutes === 0 ? 0 : Math.max(1, Math.round(minutes) || 60), generations: generations === 0 ? 0 : Math.max(1, Math.round(generations) || 100) }
 }
-/** 对谈's line limit as set: 1–60 */
-export const lineLimit = (lines: number) => Math.max(1, Math.min(60, Math.round(lines) || 1))
+/** 对谈's line limit as set: 0 means no cap, otherwise at least 1 */
+export const lineLimit = (lines: number) => Math.round(lines) === 0 ? Number.POSITIVE_INFINITY : Math.max(1, Math.round(lines) || 1)
 /** the lines a 对谈 runs to: a prepared demo always reaches its ending (its script's lines), else the limit set */
 export const turnLimit = (demoLines: number | undefined, limit: number) => demoLines ?? limit
 

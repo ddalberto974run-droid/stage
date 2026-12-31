@@ -97,10 +97,10 @@ export async function startChat(chosen: MemoryScope = conversation().chatScope, 
   inbox.drop(EVENTS); holds.dialogue.clear()
   const offAiriCast = preferred ? bindAiri(run, preferred.model, preferred.cast, { actorId: preferred.actor.id }) : undefined
   const unbind = () => { offAiriCast?.() }
-  const limits = chatLimits(store.get().talk), until = clock.now() + limits.minutes * 60000
+  const limits = chatLimits(store.get().talk), until = limits.minutes ? clock.now() + limits.minutes * 60000 : undefined
   set({ running: true, mode: 'chat', scope, sessionId: '', lines: [], speaking: null, waitingInput: false, paused: false, thinking: null, waitingAudience: false,
     engine: preferred ? 'airi' : undefined, game: undefined,
-    generations: 0, generationLimit: limits.generations, turns: 0, until, ended: '', error: '' }, false)
+    generations: 0, generationLimit: limits.generations, turns: 0, until: until ?? 0, ended: '', error: '' }, false)
   const signal = run.signal
   try {
     await openRecord(run, scope, signal)
@@ -144,8 +144,8 @@ export function startLive(options: LiveOptions, event: (event: ExternalEvent) =>
   run.boundProfiles = castKey()
   const offAiriCast = airiModel ? bindAiri(run, airiModel, cast, options.airi) : undefined
   const engine = run.airi
-  const until = clock.now() + options.minutes * 60_000
-  set({ running: true, mode: 'live', paused: false, waitingAudience: true, turns: 0, generations: 0, generationLimit: options.maxGenerations, until, retryAt: 0, ended: '', error: '',
+  const until = options.minutes ? clock.now() + options.minutes * 60_000 : undefined
+  set({ running: true, mode: 'live', paused: false, waitingAudience: true, turns: 0, generations: 0, generationLimit: options.maxGenerations, until: until ?? 0, retryAt: 0, ended: '', error: '',
     engine: engine ? 'airi' : undefined, game: gameConfig ? { name: gameConfig.game, status: 'connecting', text: '' } : undefined,
     scope: 'public', sessionId: '', lines: [], speaking: null,
   }, false)
