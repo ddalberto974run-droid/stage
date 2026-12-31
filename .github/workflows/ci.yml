@@ -164,11 +164,12 @@ jobs:
 
   # The Windows installer on a clean Windows: built as a release is (npm run stage:win), installed silently for this
   # user, the installed app started until its editor answers through the local Stage API, then uninstalled silently
-  # with its app data and checked gone (desktop/scripts/smoke-stage-win.mjs says how)
+  # with its app data and checked gone (desktop/scripts/smoke-stage-win.mjs says how). Its webcam (camera/) is built here
+  # too and tried as other apps meet it: by itself, then in the last release updated to this one, until both are removed
   windows-installer:
     name: windows installer (build, install, start, uninstall)
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     defaults:
       run:
         shell: bash
@@ -187,6 +188,18 @@ jobs:
       - run: npm ci
         working-directory: stage
       - run: npm ci
+      - name: Build its webcam, 64-bit and 32-bit
+        working-directory: camera
+        run: |
+          cmake -S . -B build64 -A x64
+          cmake --build build64 --config Release --parallel
+          cmake -S . -B build32 -A Win32
+          cmake --build build32 --config Release --parallel
+          (cd addon && npx --yes node-gyp@13.2.0 rebuild)
+          node pack.mjs
+      - name: The webcam by itself, in 64-bit and 32-bit apps and in Chrome
+        working-directory: camera
+        run: node test/windows.mjs
       - name: Build the installer
         run: npm run stage:win
       # the line blivechat runs is a cmd one here (the other unit tests run on Linux)
@@ -211,6 +224,13 @@ jobs:
           retention-days: 7
       - name: Uninstall it silently, with its app data
         run: node scripts/smoke-stage-win.mjs uninstall --delete-app-data
+      - name: Update the last release to it, turn its webcam on and off, and remove it
+        working-directory: camera
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern 'LivLiv-Stage-Setup-*.exe' --dir older
+          node test/stage.mjs ../desktop/release-stage/LivLiv-Stage-Setup-*.exe older/LivLiv-Stage-Setup-*.exe
       - name: Keep the installer and logs of a failed run
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -220,5 +240,6 @@ jobs:
             desktop/release-stage/*.exe
             desktop/release-stage/builder-*.y*ml
             desktop/release-stage/smoke/
+            camera/out/
           if-no-files-found: ignore
           retention-days: 7

@@ -1,0 +1,1 @@
+{ "name": "livliv-stage-camera", "version": "0.1.0", "private": true, "license": "Apache-2.0", "gypfile": true, "main": "build/Release/stage_camera.node" }
