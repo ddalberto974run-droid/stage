@@ -1,5 +1,6 @@
 import { tr } from './i18n'
 import { arrange, crowded } from './arrange'
+import { DEBATE_OFF, readDebate, type Debate } from './debate'
 // The scene: one canvas (the stage) and what is on it. Every item has a place on the stage (stage pixels, top left
 // origin). A character has two separate choices: what moves it (its driver: by itself, a face, the microphone, the
 // mouse) and who gives it its lines (AI, you, or nobody). Kept in a small store the components read with useScene(),
@@ -163,7 +164,7 @@ export type Talk = {
   interrupt: 0 | 1 | 2
   /** your line cuts in at once (else after the current line) */
   cutIn: boolean
-  language: 'auto' | 'zh' | 'en' | 'ja'
+  language: 'auto' | 'zh' | 'en' | 'ja' | 'fr'
   /** answering viewers' messages (danmaku.ts): 0 never, 1 now and then, 2 often */
   danmaku: 0 | 1 | 2
   triggersOn: boolean
@@ -208,6 +209,8 @@ export type Scene = {
   guides: boolean
   mask: boolean
   crop: boolean
+  /** filmed debate: arc layout and a camera that follows whoever speaks. Off: the original line, no crop */
+  debate: Debate
 }
 
 /** edit: placing things (frames, handles, labels, empty subtitles show); show: the picture as it goes out */
@@ -222,7 +225,7 @@ export const localModels = new Map<string, Map<string, Blob>>()
 
 const KEY = 'livliv-stage:scene', SHOTS_KEY = 'livliv-stage:shots'
 const TALK: Talk = { order: 'free', host: null, interrupt: 0, cutIn: false, language: 'auto', danmaku: 1, triggersOn: false, triggers: [] }
-export const emptyScene = (): Scene => ({ id: uid(), name: tr("未命名舞台"), width: 1920, height: 1080, background: '#f7f4ef', items: [], topic: '', talk: { ...TALK }, guides: false, mask: false, crop: false })
+export const emptyScene = (): Scene => ({ id: uid(), name: tr("未命名舞台"), width: 1920, height: 1080, background: '#f7f4ef', items: [], topic: '', talk: { ...TALK }, guides: false, mask: false, crop: false, debate: { ...DEBATE_OFF } })
 
 /** an item as saved by an earlier version: what it lacks, at its default (the old 'ai' / 'idle' drivers are now a
  *  character moving by itself, with AI or nobody giving the lines) */
@@ -270,11 +273,12 @@ function withoutLive(i: CharacterItem): CharacterItem {
  *  from this browser's kept packages (vault.ts); one that isn't kept here says so on the stage */
 export function loadable(s: Partial<Scene> | null, keepRemote = true): Scene | null {
   if (!s || !Array.isArray(s.items)) return null
-  const value: Scene = { ...emptyScene(), ...s, id: typeof s.id === 'string' && s.id ? s.id : uid(), talk: { ...TALK, ...s.talk, depth: s.talk?.depth === 'discussion' ? 'discussion' : 'casual', proactiveSeconds: [30, 60, 120].includes(s.talk?.proactiveSeconds ?? 0) ? s.talk!.proactiveSeconds : 0, chatMinutes: [15, 30, 60, 120].includes(s.talk?.chatMinutes ?? 0) ? s.talk!.chatMinutes : 60, chatGenerations: Number.isInteger(s.talk?.chatGenerations) && s.talk!.chatGenerations! >= 1 && s.talk!.chatGenerations! <= 500 ? s.talk!.chatGenerations : 100, triggersOn: s.talk?.triggersOn === true, triggers: readAudienceRules(s.talk?.triggers ?? []) ?? [],
+  const value: Scene = { ...emptyScene(), ...s, id: typeof s.id === 'string' && s.id ? s.id : uid(), talk: { ...TALK, ...s.talk, depth: s.talk?.depth === 'discussion' ? 'discussion' : 'casual', proactiveSeconds: [30, 60, 120].includes(s.talk?.proactiveSeconds ?? 0) ? s.talk!.proactiveSeconds : 0, chatMinutes: s.talk?.chatMinutes === 0 || [15, 30, 60, 120].includes(s.talk?.chatMinutes ?? 0) ? s.talk!.chatMinutes : 60, chatGenerations: Number.isInteger(s.talk?.chatGenerations) && s.talk!.chatGenerations! >= 0 ? s.talk!.chatGenerations : 100, triggersOn: s.talk?.triggersOn === true, triggers: readAudienceRules(s.talk?.triggers ?? []) ?? [],
     goal: GOAL_IDS.includes(s.talk?.goal as Goal) ? s.talk!.goal : undefined, audience: AUDIENCE_IDS.includes(s.talk?.audience as Audience) ? s.talk!.audience : undefined, you: YOU_IDS.includes(s.talk?.you as You) ? s.talk!.you : undefined }, items: s.items.filter((i) => i.kind !== 'widget' || readWidget(i, widgetWords(), i.id)).map(normalize) }
   if (value.talk.start !== undefined && !START_KINDS.includes(value.talk.start)) delete value.talk.start
   if (value.talk.throws !== undefined) value.talk.throws = readThrows(value.talk.throws)
   if (value.wipe !== undefined) { const wipe = readWipe(value.wipe); if (wipe) value.wipe = wipe; else delete value.wipe }
+  value.debate = readDebate(s.debate)
   return keepRemote ? value : persistentScene(value)
 }
 
@@ -424,6 +428,14 @@ export const store = {
     scenes = project().scenes.map(change); scene = scenes.find((s) => s.id === scene.id)!; emit()
   },
   setTalk(p: Partial<Talk>) { remember(`talk:${Object.keys(p).join()}`); scene = { ...scene, talk: { ...scene.talk, ...p } }; emit() },
+  /** debate mode and its options; turning it on, or changing circle/line while it is on, rearranges the cast */
+  setDebate(p: Partial<Debate>) {
+    remember(`debate:${Object.keys(p).join()}`)
+    const debate = readDebate({ ...scene.debate, ...p })
+    const rearrange = debate.on && (p.on === true || p.layout !== undefined || !scene.debate.on)
+    scene = { ...scene, debate, items: rearrange || (p.on === false && scene.debate.on) ? arrange({ ...scene, debate: p.on === false ? { ...debate, on: false } : debate }) : scene.items }
+    emit()
+  },
   /** a new character (and its bubble) where there is room; with none left on the stage, everyone is spread out again
    *  with it (arrange), in the same undo step */
   addCharacter(c: CharacterItem, ...more: Item[]) {

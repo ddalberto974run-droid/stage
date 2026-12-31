@@ -3,7 +3,7 @@
 import { PRODUCT } from '../core/product'
 import { useEffect, useRef, useState } from 'react'
 import { Check, ExternalLink, LoaderCircle, Lock, Play, RefreshCw } from 'lucide-react'
-import { getLocale, tr } from '../i18n'
+import { tr } from '../i18n'
 import { brainReady, clearBrainKey, listModels, previousModelConfig, providerOf, PROVIDERS, PROVIDERS_HERE, saveOwnModel, setAiri, testModel, useBrainConfig, useLivLiv, type AiriChoice, type ModelConfig } from '../brain'
 import { talk } from '../conversation'
 import { testAiriModel } from '../airiEngine'
@@ -45,8 +45,8 @@ export function ModelForm({ forStart, done, demoDone, onPick, onContinue, onDesk
   useEffect(() => { onPick?.(demo ? 'demo' : 'openai') }, [demo])  // eslint-disable-line react-hooks/exhaustive-deps
   const [d, setD] = useState<ModelConfig>(() => {
     if (previousModelConfig().provider) return previousModelConfig()
-    // none chosen yet: Bailian for Chinese, OpenAI for the other languages
-    const q = (!getLocale().startsWith('zh') && PROVIDERS_HERE.find((x) => x.id === 'openai')) || PROVIDERS_HERE[0]
+    // none chosen yet: a local model (Ollama) when this copy can reach it, else the first offered service
+    const q = PROVIDERS_HERE.find((x) => x.id === 'ollama') || PROVIDERS_HERE.find((x) => x.id === 'custom') || PROVIDERS_HERE[0]
     return { kind: 'openai', provider: q.id, base: q.base, key: '', model: q.defaultModel ?? '', ...(previousModelConfig().airi === false ? { airi: false } : {}), ...(previousModelConfig().airiCast !== undefined ? { airiCast: previousModelConfig().airiCast } : {}) }
   })
   const [models, setModels] = useState<string[]>([])

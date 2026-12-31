@@ -19,7 +19,7 @@ import type { Env, Policy } from '../runner'
 export type LiveSetup = {
   options: LiveOptions
   chatConnected?: () => boolean
-  until: number
+  until?: number
   open: Policy['open']
   close(): Promise<void>
   airi: Run['airi']

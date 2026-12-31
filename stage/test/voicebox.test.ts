@@ -53,6 +53,8 @@ test('found running: the open engines are used unasked, a voice of another engin
 
 test('a line goes in the language it is written in; a line given up is cancelled', async () => {
   assert.deepEqual(['你好呀。', 'こんにちは', '안녕하세요', 'Hello there', '……'].map((text) => lineLanguage(text, 'ja')), ['zh', 'ja', 'ko', 'en', 'ja'])
+  assert.equal(lineLanguage('Bonjour, ça va ?'), 'fr')
+  assert.equal(lineLanguage('Hello there', 'en', 'fr'), 'fr')
   const calls = voicebox([lily])
   await detectVoicebox()
   const blob = await voiceboxSpeak('lily', '今天天气不错。')

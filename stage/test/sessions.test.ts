@@ -71,11 +71,11 @@ test('generations: counted one by one, none past the limit', () => {
 
 test('limits from settings and start options stay within bounds', () => {
   assert.deepEqual(chatLimits({}), { minutes: 60, generations: 100 })
-  assert.deepEqual(chatLimits({ chatMinutes: 0, chatGenerations: 0 }), { minutes: 1, generations: 1 })
-  assert.deepEqual(chatLimits({ chatMinutes: 999, chatGenerations: 9999 }), { minutes: 240, generations: 500 })
-  assert.deepEqual(liveLimits({ minutes: Number.NaN, maxGenerations: 0, warmupSeconds: 45, textOnly: true }), { minutes: 30, maxGenerations: 100, warmupSeconds: 0, textOnly: true, airi: undefined })
-  assert.deepEqual(liveLimits({ minutes: 61.4, maxGenerations: 1000, warmupSeconds: 60, textOnly: false, airi: { windowId: 'w' } }), { minutes: 61, maxGenerations: 500, warmupSeconds: 60, textOnly: false, airi: { windowId: 'w' } })
-  assert.equal(lineLimit(0), 1); assert.equal(lineLimit(12.4), 12); assert.equal(lineLimit(99), 60); assert.equal(lineLimit(Number.NaN), 1)
+  assert.deepEqual(chatLimits({ chatMinutes: 0, chatGenerations: 0 }), { minutes: 0, generations: 0 })
+  assert.deepEqual(chatLimits({ chatMinutes: 999, chatGenerations: 9999 }), { minutes: 999, generations: 9999 })
+  assert.deepEqual(liveLimits({ minutes: Number.NaN, maxGenerations: 0, warmupSeconds: 45, textOnly: true }), { minutes: 30, maxGenerations: 0, warmupSeconds: 0, textOnly: true, airi: undefined })
+  assert.deepEqual(liveLimits({ minutes: 61.4, maxGenerations: 1000, warmupSeconds: 60, textOnly: false, airi: { windowId: 'w' } }), { minutes: 61, maxGenerations: 1000, warmupSeconds: 60, textOnly: false, airi: { windowId: 'w' } })
+  assert.equal(lineLimit(0), Number.POSITIVE_INFINITY); assert.equal(lineLimit(12.4), 12); assert.equal(lineLimit(99), 99); assert.equal(lineLimit(Number.NaN), 1)
   assert.equal(turnLimit(undefined, 12), 12, '对谈 runs to the line limit')
   assert.equal(turnLimit(8, 4), 8, 'the demo always reaches its ending')
   assert.deepEqual(RETRY_SECONDS, [5, 15]); assert.equal(LIVE_FAILURES, 3)

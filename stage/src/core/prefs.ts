@@ -42,6 +42,7 @@ export const PREFS = {
   'livliv-stage:memory': { group: 'window', about: 'the channel memory changes are told on' },
   'livliv-stage:flags': { group: 'dev', about: 'the A/B flags turned on or off by the address (flags.ts)' },
   'livliv-stage:fake-mic': { group: 'dev', about: 'a recording played as the microphone (the dev server only)' },
+  'livliv-stage:tables': { group: 'scenes', about: 'debate table transcripts and summaries' },
 } as const satisfies Record<string, { group: PrefGroup; about: string }>
 
 export type PrefKey = keyof typeof PREFS

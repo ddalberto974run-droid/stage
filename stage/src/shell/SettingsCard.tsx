@@ -15,7 +15,7 @@ import { LivLivName } from '../LivLivMark'
 /** Settings for general preferences, models, voice, shortcuts and the optional livliv.ai account. */
 /** returns: opened from a panel or card, so saving a form closes it and goes back there */
 export function SettingsCard({ onClose, onAdd, onDesktop, initialTab, initialModel, forStart, returns, forVoice, onContinue, onResetLayout }: { onClose: () => void; onAdd: () => void; onDesktop?: () => void; initialTab: SettingsTab; initialModel: ModelTab; forStart: boolean; returns?: boolean; forVoice?: string; onContinue: () => void; onResetLayout: () => void }) {
-  const [tab, setTab] = useState<SettingsTab>(() => (initialTab === 'hotkeys' && !features.globalHotkeys ? 'general' : initialTab))
+  const [tab, setTab] = useState<SettingsTab>(() => (initialTab === 'hotkeys' && !features.globalHotkeys) || (initialTab === 'account' && !features.points) ? 'general' : initialTab)
   useEffect(() => { if (tab === 'account') void checkConnect() }, [tab])
   // providers and keys on one page (连接), and a search over every setting
   const [query, setQuery] = useState(''), [focus, setFocus] = useState<ConnectSection>(initialModel === 'chat' ? 'model' : initialModel)
@@ -25,7 +25,7 @@ export function SettingsCard({ onClose, onAdd, onDesktop, initialTab, initialMod
     { id: 'general' as const, label: tr("通用") },
     { id: 'ai' as const, label: tr('连接') },
     ...(features.globalHotkeys ? [{ id: 'hotkeys' as const, label: tr("全局热键") }] : []),
-    { id: 'account' as const, label: tr("livliv.ai 帐号") },
+    ...(features.points ? [{ id: 'account' as const, label: tr("livliv.ai 帐号") }] : []),
   ]
   return (
     <div className="card popover settings" onPointerDown={(e) => e.stopPropagation()}>
@@ -38,7 +38,7 @@ export function SettingsCard({ onClose, onAdd, onDesktop, initialTab, initialMod
       {tab === 'general' && <GeneralPanel onDesktop={onDesktop} onResetLayout={onResetLayout} />}
       {tab === 'hotkeys' && features.globalHotkeys && <HotkeysPanel />}
       {tab === 'ai' && <Connections key={focus} focus={focus} forStart={forStart} forVoice={forVoice} onAccount={() => setTab('account')} onContinue={onContinue} onDesktop={onDesktop} onDone={forStart || returns || forVoice ? onClose : undefined} />}
-      {tab === 'account' && <AccountPanel onAdd={onAdd} />}
+      {tab === 'account' && features.points && <AccountPanel onAdd={onAdd} />}
       </>}
       </div>
     </div>

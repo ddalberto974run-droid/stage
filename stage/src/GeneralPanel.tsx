@@ -12,11 +12,25 @@ import { LANGUAGES, setLocale, tr, useLocale, type Locale } from './i18n'
 import { ResetPreferences } from './ResetPreferences'
 import { appUpdate, useAppUpdate } from './appUpdate'
 import { SITE } from './host'
+import { readDebate } from './debate'
+import { store } from './scene'
+import { Seg, Switch } from './controls'
 
 /** stage/package.json's version, set by vite.config.ts */
 declare const __STAGE_VERSION__: string
 const REPO = 'https://github.com/livliv-dev/stage'
 const RELEASES = 'https://github.com/livliv-dev/stage/releases/latest'
+
+function DebatePrefs({ debate }: { debate: ReturnType<typeof readDebate> }) {
+  return <>
+    <Switch label={tr("辩论模式")} on={debate.on} set={(on) => store.setDebate({ on })} hint={tr("台上围成半圆，镜头跟着说话的人；关掉后仍可改回原来的一排")} />
+    {debate.on && <>
+      <div className="field"><span>{tr("站位")}</span><Seg value={debate.layout} options={[{ id: 'circle' as const, label: '半圆' }, { id: 'line' as const, label: '一排' }]} set={(layout) => store.setDebate({ layout })} /></div>
+      <Switch label={tr("镜头跟随说话的人")} on={debate.follow} set={(follow) => store.setDebate({ follow })} hint={tr("没人说话时回到全景；很短的一句不会切镜头")} />
+      {debate.follow && <div className="field"><span>{tr("转场")}</span><Seg value={debate.transition} options={[{ id: 'ease' as const, label: '平滑' }, { id: 'cut' as const, label: '切换' }]} set={(transition) => store.setDebate({ transition })} /></div>}
+    </>}
+  </>
+}
 
 export function GeneralPanel({ onDesktop, onResetLayout }: { onDesktop?: () => void; onResetLayout: () => void }) {
   const locale = useLocale(), quality = useQuality(), aiLabel = useAiLabel(), { scene } = useScene(), update = useAppUpdate()
@@ -26,6 +40,7 @@ export function GeneralPanel({ onDesktop, onResetLayout }: { onDesktop?: () => v
       <label className="general-language"><span>{tr("画面质量")}</span><select value={quality} onChange={(event) => setQuality(event.target.value as Quality)}>{QUALITIES.map((q) => <option key={q.id} value={q.id}>{tr(q.label)}</option>)}</select></label>
       {features.host !== 'site' && <><label className="switch"><span>{tr('标出「AI 主播」')}</span><input type="checkbox" checked={aiLabel} onChange={(event) => setAiLabel(event.target.checked)} /><i /></label>
         <p className="hint">{tr('台上有 AI 角色时，在画面左上角标出来，OBS 和录像里也有。有的直播平台要求这样做。')}</p></>}
+      <DebatePrefs debate={readDebate(scene.debate)} />
     </section>
     {features.shell ? <>
       <NetworkPanel />

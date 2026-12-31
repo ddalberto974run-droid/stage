@@ -300,6 +300,18 @@
         "よし、耳は守られた。",
         "もう少し近くに来て。\n一緒にお話ししよ？"
       ]
+    },
+    "fr": {
+      "topic": "Première scène ensemble",
+      "audio": "tts",
+      "lines": [
+        "Notre première scène ensemble. Je suis un peu nerveuse.",
+        "Je m’en occupe ! On commence en beauté ?",
+        "Attendez. Tout le monde a un casque.",
+        "D’accord, d’accord. Je vais parler moins fort.",
+        "Bien. Les casques sont sauvés.",
+        "Approchez-vous un peu. On discute ?"
+      ]
     }
   }
 }

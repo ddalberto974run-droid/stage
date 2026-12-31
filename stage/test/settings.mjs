@@ -83,11 +83,8 @@ try {
   assert.equal(await page.locator('.account-panel').count(), 0, 'Continuous chat must first show model settings')
   assert.equal(calls.length, 0)
   await page.screenshot({ path: join(artifacts, 'chat-model-settings.png') })
-  // livliv.ai turned on signed out asks to sign in first (the fixture site gives no code): it stays off
-  const livliv = settings.locator('.connect-section.livliv')
-  await livliv.locator('.switch.main').click()
-  await livliv.locator('[role="alert"]').waitFor()
-  assert.equal(await livliv.locator('.switch.main input').isChecked(), false, 'livliv.ai stays off until signed in')
+  // this fork: no livliv.ai points switch, no sign-in before a model of one's own
+  assert.equal(await settings.locator('.connect-section.livliv').count(), 0, 'no livliv.ai points switch')
   assert.equal(await model.locator('.providers').getByRole('button', { name: 'livliv.ai', exact: true }).count(), 0, 'livliv.ai is no text model of its own here')
   await model.locator('.providers').getByRole('button', { name: '其他', exact: true }).click()
   await model.getByLabel('接口地址', { exact: true }).fill(`http://127.0.0.1:${port}/fixture-ai`)

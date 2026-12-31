@@ -22,7 +22,7 @@ test('the 45 s running out is said in words, still named as a timeout', async ()
 test('in every language, never the raw "signal timed out"', () => {
   const before = getLocale()
   try {
-    for (const locale of ['zh-Hans', 'zh-Hant', 'en', 'ja'] as const) {
+    for (const locale of ['zh-Hans', 'zh-Hant', 'en', 'ja', 'fr'] as const) {
       setLocale(locale)
       const message = (timedOut(new DOMException('signal timed out', 'TimeoutError'), 'livliv.ai') as Error).message
       assert.ok(message.includes('livliv.ai'), `${locale}: ${message}`)

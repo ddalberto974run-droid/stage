@@ -11,9 +11,9 @@ const synth = typeof speechSynthesis !== 'undefined' ? speechSynthesis : null
 const NOVELTY = new Set(['Albert', 'Bad News', 'Bahh', 'Bells', 'Boing', 'Bubbles', 'Cellos', 'Good News', 'Jester', 'Organ',
   'Superstar', 'Trinoids', 'Whisper', 'Wobble', 'Zarvox', 'Fred', 'Junior', 'Ralph', 'Kathy'])
 
-/** the system's voices for Chinese, Japanese and English, in that order */
+/** the system's voices for Chinese, Japanese, French and English, in that order */
 export function voices(): SpeechSynthesisVoice[] {
-  const rank = (v: SpeechSynthesisVoice) => ['zh', 'ja', 'en'].findIndex((l) => v.lang.toLowerCase().startsWith(l))
+  const rank = (v: SpeechSynthesisVoice) => ['zh', 'ja', 'fr', 'en'].findIndex((l) => v.lang.toLowerCase().startsWith(l))
   return (synth ? synth.getVoices() : []).filter((v) => rank(v) >= 0 && !NOVELTY.has(v.name)).sort((a, b) => rank(a) - rank(b))
 }
 /** the list arrives late in Chromium: call f again when it does */
@@ -26,12 +26,25 @@ const cjk = (t: string) => /[぀-ヿ㐀-鿿]/.test(t)
 
 /** the lines are Japanese as far as is known before one is read: the language chosen, or with none the interface's */
 export const talksJapanese = (language: string, locale: string) => language === 'ja' || (language === 'auto' && locale === 'ja')
-/** a voice for this text: the chosen one, else one in the text's language (Chinese / Japanese / English) */
-function pick(text: string, v: Voice): SpeechSynthesisVoice | null {
+/** French writing: accents, or the short words that English does not share */
+export function looksFrench(text: string) {
+  if (/[àâäéèêëïîôùûüçœæ]/i.test(text)) return true
+  return /\b(je|tu|nous|vous|ils|elles|une|des|est|pas|que|qui|dans|pour|avec|bonjour|merci|oui|c'est|j'ai|les|aux)\b/i.test(text)
+}
+/** the language a line is spoken in: the dialogue choice, else the writing, else a French interface */
+export function spokenLang(text: string, language = 'auto', locale = ''): 'zh' | 'ja' | 'fr' | 'en' {
+  if (language === 'zh' || language === 'ja' || language === 'fr' || language === 'en') return language
+  if (/[぀-ヿ]/.test(text)) return 'ja'
+  if (cjk(text)) return 'zh'
+  if (looksFrench(text) || locale === 'fr') return 'fr'
+  return 'en'
+}
+/** a voice for this text: the chosen one, else one in the text's language (Chinese / Japanese / French / English) */
+function pick(text: string, v: Voice, language = 'auto', locale = ''): SpeechSynthesisVoice | null {
   const all = voices()
   const named = v.name && all.find((x) => x.name === v.name)
   if (named) return named
-  const lang = /[぀-ヿ]/.test(text) ? 'ja' : cjk(text) ? 'zh' : 'en'
+  const lang = spokenLang(text, language, locale)
   return all.find((x) => x.lang.toLowerCase().startsWith(lang) && x.localService) ?? all.find((x) => x.lang.toLowerCase().startsWith(lang)) ?? null
 }
 
@@ -50,7 +63,7 @@ export type Utterance = {
 }
 
 /** says `text`; the returned level() drives the mouth until done */
-export function say(text: string, v: Voice, volume = 1): Utterance {
+export function say(text: string, v: Voice, volume = 1, language = 'auto', locale = ''): Utterance {
   let guard = 0, silentTimer = 0
   let speaking = false, finished = false, t0 = performance.now(), syl = 0.18, amp = 0.7, vow = 0
   let resolve!: () => void
@@ -59,7 +72,7 @@ export function say(text: string, v: Voice, volume = 1): Utterance {
   const word = () => { t0 = performance.now(); syl = 0.14 + Math.random() * 0.1; amp = 0.45 + Math.random() * 0.5; vow = Math.random() * 2 - 1 }
   // the timed fallback: silent, but at a speaking pace
   const silent = () => { if (finished) return; speaking = true; word(); silentTimer = window.setTimeout(finish, estimate(text, v.rate) * 1000) }
-  const voice = pick(text, v)
+  const voice = pick(text, v, language, locale)
   if (synth && voice) {
     const u = new SpeechSynthesisUtterance(text)
     u.voice = voice; u.lang = voice.lang; u.pitch = v.pitch; u.rate = v.rate; u.volume = volume

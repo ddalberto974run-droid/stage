@@ -12,7 +12,7 @@ const old = (from: { siteBuild: boolean; appScheme: boolean; bridge: { vision?: 
   return {
     // since then AIRI runs on any web page too, livliv.ai/stage or a copy hosted elsewhere (持续聊天 only); window
     // capture has a flag of its own
-    site: onSite, shell: inApp, bridgeChecks: desktop, points: onSite || inApp, collab: !onSite, desktopConsole: !!from.bridge?.vision, airi: !!from.bridge?.vision || onSite || !inApp, vision: !!from.bridge?.vision,
+    site: onSite, shell: inApp, bridgeChecks: desktop, points: false, collab: !onSite, desktopConsole: !!from.bridge?.vision, airi: !!from.bridge?.vision || onSite || !inApp, vision: !!from.bridge?.vision,
     games: !!from.bridge?.airiGame, tracking: !!from.bridge?.tracking && !!from.bridge?.onMotion, globalHotkeys: desktop, appScheme: from.appScheme,
   }
 }
@@ -47,7 +47,7 @@ test('the host each one is', () => {
 
 test('the site inside the desktop shell: the site\'s sign-in and services, the shell\'s contexts and output windows', () => {
   const f = detectFeatures(HOSTS['livliv.ai/stage inside the desktop shell (its bridge without the editor\'s parts)'])
-  assert.equal(f.host, 'site'); assert.equal(f.shell, true); assert.equal(f.collab, false); assert.equal(f.points, true)
+  assert.equal(f.host, 'site'); assert.equal(f.shell, true); assert.equal(f.collab, false); assert.equal(f.points, false)
   assert.equal(f.desktopConsole, false); assert.equal(f.airi, true, 'AIRI for 持续聊天, as on the site'); assert.equal(f.vision, false); assert.equal(f.appScheme, false)
 })
 

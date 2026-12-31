@@ -44,6 +44,8 @@ export interface Env {
   /** who can speak (AI characters loaded, and the characters you play), and the stage's talk settings */
   cast(): CharacterItem[]
   talk(): Talk
+  /** debate rules, when the stage has them */
+  debate?(): import('../debate').Debate
   /** the demo's script while the demo plays: the next speaker (undefined: it said all its lines) and the pause after a
    *  line (null: the usual one) */
   demo(): { speaker(): CharacterItem | null | undefined; pause(): number | null } | null

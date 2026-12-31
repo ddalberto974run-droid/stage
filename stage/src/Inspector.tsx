@@ -11,7 +11,7 @@ import { actors, onActors } from './actors'
 import { talk, useConversation } from './conversation'
 import {
   bubbleFor, characters, participants, COLORS, DRIVERS, GAZES, LENGTHS, MOTIONS, arrange, reshape, store, SUB_STYLES, useScene,
-  type CharacterItem, type Item, type SubtitleItem, type TextItem,
+  type CharacterItem, type Item, type SubtitleItem, type TextItem, uid,
 } from './scene'
 import { onVoices, voices } from './speech'
 import { modelId, systemVoiceOf, useAccount, voiceLine, voicesOf, type Voices } from './livliv'
@@ -41,6 +41,8 @@ import { CardImport } from './CardImport'
 import { CARD_LIMITS } from './characterCard'
 import { SITE } from './host'
 import { can } from './bodies/formats'
+import { readDebate } from './debate'
+import { cameraManual, setCameraManual } from './cameraDirector'
 
 /** what the panel is of: the stage, or what is selected */
 export const settingsLabel = (item?: Item) => tr(item ? ({ character: '角色设置', subtitle: '字幕设置', text: '文字设置', image: '图片设置', widget: '直播素材设置' })[item.kind] : '舞台设置')
@@ -417,7 +419,47 @@ function SceneSettings() {
         ? <Switch label={tr("抖音 / TikTok 界面遮罩")} on={scene.mask} set={(mask) => store.set({ mask })} hint={tr("顶栏、评论区和右侧按钮会盖住的地方")} />
         : <Switch label={tr("9:16 裁切框")} on={scene.crop} set={(crop) => store.set({ crop })} hint={tr("剪竖屏时留下的部分")} />}
     </Section>
+    <DebateSettings />
     <Layers />
+  </>
+}
+
+function DebateSettings() {
+  const { scene } = useScene(), debate = readDebate(scene.debate)
+  return <Section title={tr("辩论")}>
+    <Switch label={tr("辩论模式")} on={debate.on} set={(on) => store.setDebate({ on })} hint={tr("台上围成半圆，镜头跟着说话的人；关掉后仍可改回原来的一排")} />
+    {debate.on && <>
+      <div className="field"><span>{tr("站位")}</span><Seg value={debate.layout} options={[{ id: 'circle' as const, label: '半圆' }, { id: 'line' as const, label: '一排' }]} set={(layout) => store.setDebate({ layout })} /></div>
+      <Switch label={tr("镜头跟随说话的人")} on={debate.follow} set={(follow) => store.setDebate({ follow })} hint={tr("没人说话时回到全景；很短的一句不会切镜头")} />
+      {debate.follow && <div className="field"><span>{tr("转场")}</span><Seg value={debate.transition} options={[{ id: 'ease' as const, label: '平滑' }, { id: 'cut' as const, label: '切换' }]} set={(transition) => store.setDebate({ transition })} /></div>}
+      <Slider label={tr("镜头最短停留")} value={debate.minHold} min={0.5} max={6} step={0.5} show={`${debate.minHold} s`} set={(minHold) => store.setDebate({ minHold })} />
+      <Slider label={tr("转场时长")} value={debate.easeMs} min={0} max={1500} step={50} show={`${debate.easeMs} ms`} set={(easeMs) => store.setDebate({ easeMs })} />
+      <Slider label={tr("安静后回全景")} value={debate.silenceWide} min={0.5} max={5} step={0.5} show={`${debate.silenceWide} s`} set={(silenceWide) => store.setDebate({ silenceWide })} />
+      <Slider label={tr("单句最长")} value={debate.maxUtterance} min={15} max={90} step={5} show={`${debate.maxUtterance} s`} set={(maxUtterance) => store.setDebate({ maxUtterance })} />
+      <div className="field"><span>{tr("手动镜头")}</span>
+        <Seg value={cameraManual()?.shot ?? 'auto'} options={[{ id: 'auto', label: '自动' }, { id: 'wide', label: '全景' }, { id: 'close', label: '近景' }, { id: 'duo', label: '双人' }]} set={(shot) => setCameraManual(shot === 'auto' ? null : { shot: shot as 'wide' | 'close' | 'duo' })} />
+      </div>
+      <TableSettings />
+    </>}
+  </Section>
+}
+
+function TableSettings() {
+  const { scene } = useScene(), debate = readDebate(scene.debate)
+  const cast = participants(scene)
+  const save = (groups: typeof debate.groups) => store.setDebate({ groups, followed: debate.followed && groups.some((g) => g.id === debate.followed) ? debate.followed : groups[0]?.id ?? null })
+  return <>
+    <p className="hint">{tr('各桌分开聊。只有一桌时，和现在的辩论一样。')}</p>
+    {debate.groups.map((g) => <div key={g.id} className="field">
+      <input aria-label={tr('桌名')} value={g.name} onChange={(e) => save(debate.groups.map((x) => x.id === g.id ? { ...x, name: e.target.value } : x))} />
+      <input aria-label={tr('这桌的话题')} value={g.topic} placeholder={tr('这桌的话题')} onChange={(e) => save(debate.groups.map((x) => x.id === g.id ? { ...x, topic: e.target.value } : x))} />
+      <div className="row">{cast.map((c) => <label key={c.id} className="switch"><span>{c.name}</span><input type="checkbox" checked={g.members.includes(c.id)} onChange={(e) => save(debate.groups.map((x) => x.id === g.id ? { ...x, members: e.target.checked ? [...x.members, c.id] : x.members.filter((id) => id !== c.id) } : x))} /><i /></label>)}</div>
+      <button onClick={() => save(debate.groups.filter((x) => x.id !== g.id))}>{tr('去掉这桌')}</button>
+    </div>)}
+    <button onClick={() => save([...debate.groups, { id: uid(), name: tr('桌 {0}', debate.groups.length + 1), topic: '', members: [] }])}>{tr('加一桌')}</button>
+    <div className="field"><span>{tr('其他桌')}</span><Seg value={debate.side} options={[{ id: 'murmur' as const, label: '低声' }, { id: 'pause' as const, label: '暂停' }]} set={(side) => store.setDebate({ side })} /></div>
+    <Slider label={tr('低声音量')} value={debate.murmur} min={0} max={0.3} step={0.02} show={`${Math.round(debate.murmur * 100)}%`} set={(murmur) => store.setDebate({ murmur })} />
+    <Switch label={tr('我先离开')} on={debate.away} set={(away) => store.setDebate({ away })} hint={tr('离开时每桌自己聊。回来后可以看到摘要。')} />
   </>
 }
 

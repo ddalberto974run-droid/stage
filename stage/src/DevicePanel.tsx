@@ -33,7 +33,7 @@ export function DevicePanel({ character }: { character: CharacterItem }) {
   return <section className="section device-panel">
     <h3>{tr("设备")}</h3>
     {picker('videoinput', tr("摄像头"), settings.camera, (camera) => setInput({ camera }))}
-    {picker('audioinput', tr("麦克风"), settings.microphone, (microphone) => setInput({ microphone }))}
+    {picker('audioinput', tr("麦克风"), settings.microphone, (microphone) => setInput({ microphone }, true))}
     {camera && stream && <video ref={preview} className="camera-preview" muted autoPlay playsInline aria-label={tr("摄像头预览")} />}
     <p className={'device-status ' + (actor?.inputPhase === 'error' || actor?.error ? 'error' : track?.face ? 'ok' : '')}>{status}</p>
     {track && <div className="row between"><span className="hint num">{Math.round(track.fps)} FPS</span><button disabled={!track.face} onClick={() => actor?.calibrate()}><Crosshair size={14} />{tr("校准正面")}</button></div>}

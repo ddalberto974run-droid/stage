@@ -10,7 +10,7 @@ import duo from './demo/duo.json'
 import trio from './demo/trio.json'
 
 type Script = { template: string; cast: string[]; topic: string; audio?: string; lines: { who: string; text: string; emotion: string; action: string; to: string | null; look: string | null; pauseAfter?: number; cues?: unknown; reactions?: { who: string; cues: unknown }[] }[]
-  translations?: Partial<Record<Locale, { topic: string; audio: string; lines: string[] }>> }
+  translations?: Partial<Record<Locale, { topic: string; audio?: string; lines: string[] }>> }
 /** the bigger cast first: a stage with all three plays the three of them */
 const SCRIPTS: Script[] = [trio, duo]
 
@@ -54,7 +54,7 @@ export function demoReply(cast: CharacterItem[], lines: Line[]): Reply | null {
   return {
     text: l.text, emotion: l.emotion as Reply['emotion'], action: l.action as Reply['action'], to: name(l.to),
     look: l.look === 'camera' || l.look === 'away' ? l.look : name(l.look),
-    audio: `${import.meta.env.BASE_URL}demo/${d.script.audio ?? d.script.template}/${String(n + 1).padStart(2, '0')}.mp3`, demo: n, demoLocale: locale, cues: readReactionCues(l.cues),
+    ...(d.script.audio === 'tts' ? {} : { audio: `${import.meta.env.BASE_URL}demo/${d.script.audio ?? d.script.template}/${String(n + 1).padStart(2, '0')}.mp3` }), demo: n, demoLocale: locale, cues: readReactionCues(l.cues),
   }
 }
 
@@ -65,7 +65,7 @@ export function demoVoice(character: CharacterItem, cast: CharacterItem[]): { te
   const who = Object.keys(demo.who).find((key) => demo.who[key].id === character.id)
   const index = demo.script.lines.findIndex((line) => line.who === who)
   if (index < 0) return null
-  return { text: demo.script.lines[index].text, audio: `${import.meta.env.BASE_URL}demo/${demo.script.audio ?? demo.script.template}/${String(index + 1).padStart(2, '0')}.mp3` }
+  return { text: demo.script.lines[index].text, audio: demo.script.audio === 'tts' ? '' : `${import.meta.env.BASE_URL}demo/${demo.script.audio ?? demo.script.template}/${String(index + 1).padStart(2, '0')}.mp3` }
 }
 
 /** The prepared beat after the last spoken demo line; ordinary conversations keep their own pacing. */

@@ -41,7 +41,7 @@ export function StartPage({ onGoal, onTemplate, onAdd, onClose }: { onGoal: (goa
       {TEMPLATES.filter((t) => OTHER_TEMPLATES.includes(t.id)).map((t) => <button key={t.id} className="link" title={tr(t.hint)} onClick={() => onTemplate(t.id)}>{tr(t.label)}</button>)}
       <button className="link" onClick={onAdd}><UserPlus size={13} />{tr('自己放角色')}</button>
     </div>
-    {features.host === 'site' && <div className="start-secondary site">
+    {features.host === 'site' && features.points && <div className="start-secondary site">
       <a href="/create" target="_blank" rel="noopener">{tr('在 livliv.ai 创建角色')}</a>
       <a href="https://market.livliv.ai" target="_blank" rel="noopener">{tr('逛角色市场')}</a>
       {account.status !== 'in' && <a href={signInUrl()}>{tr('登录 livliv.ai')}</a>}

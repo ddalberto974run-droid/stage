@@ -258,6 +258,8 @@ export function paintSubtitle(g: CanvasRenderingContext2D, it: SubtitleItem, s: 
 export const markBox = (w: number, h: number) => { const short = Math.min(w, h); return { px: Math.round(short * 0.042), pad: Math.round(short * 0.035) } }
 /** the mark: the name and the address, white over a soft shadow, so it reads on any background */
 export function paintMark(g: CanvasRenderingContext2D, w: number, h: number) {
+  // this personal fork never draws the LivLiv mark on a recording, a picture or the output
+  if (w >= 0 && h >= 0) return
   const { px, pad } = markBox(w, h)
   g.save()
   g.textAlign = 'right'; g.textBaseline = 'alphabetic'

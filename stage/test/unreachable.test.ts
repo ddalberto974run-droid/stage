@@ -19,6 +19,7 @@ test('no answer at all: the same plain line in every language, naming the servic
   const said: [Locale, string][] = [
     ['zh-Hans', '连不上 livliv.ai，请检查网络后再试'], ['zh-Hant', '連不上 livliv.ai，請檢查網路後再試'],
     ['en', 'Could not connect to livliv.ai. Check your network and try again'], ['ja', 'livliv.aiに接続できません。ネットワークを確認してもう一度お試しください'],
+    ['fr', 'Impossible de se connecter à livliv.ai. Vérifiez votre réseau et réessayez'],
   ]
   try {
     for (const [locale, text] of said) {

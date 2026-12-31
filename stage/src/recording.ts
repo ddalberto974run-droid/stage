@@ -2,23 +2,22 @@ import { PRODUCT } from './core/product'
 import { tr } from './i18n'
 // Recording the whole stage: 录制 takes it down while it plays (tape.ts; the microphone too when asked, the conversation
 // started with it when asked), 停止 makes the video (render.ts), kept here until it is saved or a new take starts.
-// A take stops by itself at MAX_SECONDS, or where a sound being taken down fails (the video is made of what came
-// before, and says so). Stopping a take that started the conversation stops that conversation too (not one started
-// after it). A take whose video fails is kept, to make it again. A browser that can't make the video refuses to record.
+// A take stops when you stop it, or where a sound being taken down fails (the video is made of what came
+// before, and says so). There is no time cap and no Stage watermark. Stopping a take that started the conversation
+// stops that conversation too (not one started after it). A take whose video fails is kept, to make it again. A
+// browser that can't make the video refuses to record.
 import { useSyncExternalStore } from 'react'
 import { conversation, talk } from './conversation'
 import { registerRecording } from './sessions/recordingOutput'
 import { renderTake, videoCodecs, type Made } from './render'
 import { store } from './scene'
 import { MAX_SECONDS, record, type Recorder, type Take } from './tape'
-import { features } from './core/platform'
-import { accountNow } from './livliv'
+import { prepareRecordingInput } from './devices'
 import { onMsg, outputOpen } from './link'
 import { makingVideo } from './quality'
 
-/** how long a take may run, and whether its video carries the LivLiv mark: on livliv.ai/stage the visitor's plan says
- *  (as the site's 录制: free 30 s with the mark, paid 5 min), elsewhere 10 minutes and no mark of Stage's own */
-export const takeLimit = () => features.host === 'site' ? { seconds: Math.min(MAX_SECONDS, accountNow().recordSeconds), mark: accountNow().recordMark } : { seconds: MAX_SECONDS, mark: false }
+/** how long a take may run, and whether its video carries the LivLiv mark. This fork: no time cap, no Stage mark. */
+export const takeLimit = () => ({ seconds: MAX_SECONDS, mark: false })
 
 export type RecPhase = 'idle' | 'starting' | 'recording' | 'making' | 'done' | 'error'
 /** retry: the video failed and its take is kept, to make it again */
@@ -74,6 +73,7 @@ export const rec = {
     const { width, height } = store.get()
     if (!(await videoCodecs(width, height).catch(() => null))) { set({ phase: 'error', error: tr("这台设备做不了 MP4 视频，没法录制。更新浏览器或系统后再试") }); return }
     try {
+      if (o.mic) await prepareRecordingInput()
       recorder = await record(o.mic, (error) => set({ error: error?.message ?? '' }), () => void rec.stop())
     } catch (e) {
       set({ phase: 'error', error: o.mic ? tr("麦克风没有打开：{0}", (e as Error).message) : (e as Error).message })
@@ -82,7 +82,7 @@ export const rec = {
     const most = takeLimit()
     marked = most.mark
     set({ phase: 'recording', started: performance.now() })
-    limit = window.setTimeout(() => void rec.stop(), most.seconds * 1000)
+    if (Number.isFinite(most.seconds)) limit = window.setTimeout(() => void rec.stop(), most.seconds * 1000)
     stopTalk = o.talk && !conversation().running ? talk.start() : null
   },
 

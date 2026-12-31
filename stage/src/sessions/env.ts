@@ -32,6 +32,7 @@ export const stageEnv: Env = {
   set,
   cast: voices,
   talk: () => store.get().talk,
+  debate: () => store.get().debate,
   demo: () => loadBrainConfig().kind === 'demo' ? { speaker: () => demoSpeaker(voices(), conversation().lines), pause: () => demoPause(voices(), conversation().lines) } : null,
   inbox,
   wake,

@@ -70,5 +70,21 @@
       "to": null,
       "look": "camera"
     }
-  ]
+  ],
+  "translations": {
+    "fr": {
+      "topic": "Où sortir ce week-end",
+      "audio": "tts",
+      "lines": [
+        "Où est-ce qu’on sort ce week-end ? Kai, ne me dis pas que tu comptes encore passer le week-end dans un jeu !",
+        "C’était l’idée. Jusqu’à ce que mon chat marche sur le clavier et transforme la sauvegarde en point de réapparition.",
+        "Ha ha, alors on change de carte ! On va à la salle d’arcade, je veux défier la machine de rythme.",
+        "D’accord. Mais si chanter donne des points, ce n’est plus un duel équitable.",
+        "C’est du talent ! Toi, tu tiens le rythme, moi je fais le concert.",
+        "Casque pro en place. Rester calme, c’est la base d’un joueur pro.",
+        "Tu fais le malin ! Le perdant paie le bubble tea, et le public compte les points !",
+        "Marché conclu. Nouvelle carte, équipe à deux. Le chat reste à la maison pour garder le clavier."
+      ]
+    }
+  }
 }

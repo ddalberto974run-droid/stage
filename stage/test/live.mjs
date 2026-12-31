@@ -149,19 +149,15 @@ try {
   await live(sena.id)
   report.autoAway = 'no face for autoAway seconds dozes off; a face back for a second wakes it'
 
-  // the output window: the LivLiv mark on the free plan, gone for a member; no 「AI 生成」 with nobody AI
+  // the output window: this fork never draws Stage's LivLiv mark; no 「AI 生成」 with nobody AI
   await page.getByRole('button', { name: '输出到 OBS', exact: true }).click()
   const popup = page.waitForEvent('popup'); await page.locator('.output-settings').getByRole('button', { name: '打开输出窗口', exact: true }).click()
   const output = await popup; output.on('pageerror', (e) => errors.push('output: ' + e.message))
   await output.waitForSelector('canvas.character')
-  await output.locator('.stage-mark').waitFor()
+  assert.equal(await output.locator('.stage-mark').count(), 0, 'no LivLiv mark on the output')
   assert.equal(await output.locator('.ai-label').count(), 0)
   await output.screenshot({ path: join(artifacts, 'output-free-mark.png') })
-  plan = 'plus'; await page.evaluate(() => window.dispatchEvent(new Event('focus')))
-  await output.locator('.stage-mark').waitFor({ state: 'detached' })
-  plan = 'free'; await page.evaluate(() => window.dispatchEvent(new Event('focus')))
-  await output.locator('.stage-mark').waitFor()
-  report.mark = 'free plan: the mark on the output window; a member: none, as the account changes'
+  report.mark = 'this fork: no LivLiv mark on the output window'
 
   // AI 来开播: the character as AI, its checklist open, 「AI 生成」 on the stage, the output and in a recording
   await output.close()

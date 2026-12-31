@@ -27,6 +27,7 @@ import { NOTHING } from './widgetFeed'
 import { tapedTime } from './wipe'
 import { paintWipe } from './wipePaint'
 import { loadWipe, wipePictures } from './wipePictures'
+import { CameraDirector } from './cameraDirector'
 
 export const FPS = 30
 const RATE = 48000
@@ -208,9 +209,14 @@ export async function renderTake(take: Take, name: string, onProgress: (share: n
       // a second at the first pose first: hair and body settle where the take starts
       for (const d of doubles.values()) for (let i = 0; i < FPS; i++) d.draw(d.track.poses[0].t, dt, 8, 8)
       let sent = 0
+      const camera = new CameraDirector()
+      let playWho: string | null = null, playAt = 0
       for (let i = 0; i < frames; i++) {
         if (signal.aborted) throw new DOMException(tr("已取消"), 'AbortError')
         const t = i * dt, scene: Scene = at(take.scenes, t, si).scene, conv = at(take.convs, t, ci)
+        const who = conv.speaking?.who ?? null
+        if (who !== playWho) { playWho = who; playAt = t }
+        const crop = camera.step(t, { speaker: who, to: conv.speaking?.to ?? null, playingFor: who ? t - playAt : 0 }, scene)
         g.clearRect(0, 0, W, H)
         g.fillStyle = scene.background === 'transparent' ? GREEN : '#000'; g.fillRect(0, 0, W, H)
         const scale = Math.min(W / scene.width, H / scene.height)
@@ -219,7 +225,7 @@ export async function renderTake(take: Take, name: string, onProgress: (share: n
         // All anchors must be current before compositing, including props behind their avatar.
         for (const it of scene.items) if (it.kind === 'character' && doubles.get(it.id)?.draw(t, dt, it.w, it.h, it.tuning.pixelated)) drawn.add(it.id)
         const double = (id: string) => drawn.has(id) ? doubles.get(id) : undefined
-        paintScene(g, scene, { pictures: pics, canvas: (id) => double(id)?.canvas, parts: double, conv, spans: sp, t, live: at(shown, t, wi).live, now: offTape(take, t) + (take.clock ?? 0) })
+        paintScene(g, scene, { pictures: pics, canvas: (id) => double(id)?.canvas, parts: double, conv, spans: sp, t, live: at(shown, t, wi).live, now: offTape(take, t) + (take.clock ?? 0), crop })
         if (thrown.length) paintFlights(g, flightsAt(thrown, t), props)
         for (const w of wipes) paintWipe(g, scene.width, scene.height, w.wipe, tapedTime(w, t), wipePictures)
         g.restore()

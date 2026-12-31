@@ -14,6 +14,9 @@ import { voices, VoiceFailed } from './context'
 import { order, type LineAhead } from './run'
 import { conversation, set } from './state'
 import { sleep } from './wake'
+import { noteSpeech } from '../speechEvents'
+import { overMax } from '../speechDirector'
+import { readDebate } from '../debate'
 
 /** a character starting or stopping to speak, as the Neuro bridge and others hear it */
 export type SpeechEvent = { character: string; scope: MemoryScope; speaking: boolean; final?: boolean; cancelled?: boolean }
@@ -131,7 +134,11 @@ export async function deliver(line: Line, c: CharacterItem | null, signal: Abort
   order.lastTurn = c?.id ?? order.lastTurn; order.skipped = null
   line = { ...line, seconds }
   set({ speaking: line, lines: [...conversation().lines, line] })
+  if (c) noteSpeech({ who: c.id, playing: true, to: line.to, human: !!line.human })
   if (c && !line.human) { speech?.onStart(); tellSpeech({ character: c.id, scope, speaking: true, final: false }) }
+  const debate = readDebate(store.get().debate)
+  let cap = 0
+  if (c && debate.on && line.demo === undefined) cap = clock.timeout(() => { if (overMax(debate)) cut(line.id, false, ahead) }, debate.maxUtterance * 1000)
   // a voice still coming in has only a guess for its length: the true one for what is drawn from here on (a video)
   const said = line
   void take?.clip?.live?.whole.then(() => { said.seconds = take.clip!.seconds }, () => {})
@@ -155,7 +162,8 @@ export async function deliver(line: Line, c: CharacterItem | null, signal: Abort
       throw error
     } finally { signal.removeEventListener('abort', interrupted) }
   } finally {
-    clock.clear(cutTimer)
+    clock.clear(cutTimer); clock.clear(cap)
+    if (c) noteSpeech({ who: c.id, playing: false, to: line.to, human: !!line.human })
     if (c && !line.human) {
       const cancelled = signal.aborted || conversation().lines.find((entry) => entry.id === line.id)?.cut === true
       speech?.onEnd(cancelled)

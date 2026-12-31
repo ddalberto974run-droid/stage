@@ -1,18 +1,18 @@
 // 录制: the top bar's button and its card (what to record, the video being made, saving it).
 import { useEffect, useState } from 'react'
-import { CircleAlert, ExternalLink, Volume2, VolumeX, X } from 'lucide-react'
+import { CircleAlert, Volume2, VolumeX, X } from 'lucide-react'
 import { useBrainConfig } from '../brain'
 import { useConversation } from '../conversation'
 import { busGain, useMixer } from '../mixer'
 import { participants, useScene, type CharacterItem } from '../scene'
 import { useAccount } from '../livliv'
-import { rec, recording, takeLimit, useRecording } from '../recording'
+import { rec, recording, useRecording } from '../recording'
+import { includeMicByDefault, prepareRecordingInput, setRecordMic, useInputs } from '../devices'
 import { useActiveSpeech, voiceRoute } from '../voiceApi'
 import { demoFor } from '../demo'
 import { actors } from '../actors'
 import { useRemoteSounds } from '../collab/streams'
 import { tr } from '../i18n'
-import { features } from '../core/platform'
 import { needsModel } from './goals'
 import { modelNow } from './start'
 
@@ -50,9 +50,11 @@ function Preview({ file }: { file: File }) {
 /** what to record, then the video being made, then saving it */
 export function RecordCard({ onClose, onVoices, onModel }: { onClose: () => void; onVoices: () => void; onModel: () => void }) {
   const r = useRecording(), { scene } = useScene(), conv = useConversation(), speech = useActiveSpeech(), brain = useBrainConfig(), sounds = useRemoteSounds()
-  useMixer(); useAccount()  // what can be heard changes with the account (and, on livliv.ai, how long a take may run)
-  const most = takeLimit()
-  const [mic, setMic] = useState(false), [withTalk, setWithTalk] = useState(true)
+  useMixer(); useAccount()
+  const devices = useInputs()
+  const [mic, setMic] = useState(false), [micTouched, setMicTouched] = useState(false), [withTalk, setWithTalk] = useState(true)
+  useEffect(() => { void prepareRecordingInput() }, [])
+  useEffect(() => { if (!micTouched) setMic(includeMicByDefault()) }, [devices, micTouched])
   const voiced = participants(scene).filter((c) => c.lines === 'ai' || (c.lines === 'me' && c.readAloud))
   // the demo's lines are recordings, whatever the voice settings say
   const demo = brain.kind === 'demo' && !!demoFor(participants(scene))
@@ -72,10 +74,8 @@ export function RecordCard({ onClose, onVoices, onModel }: { onClose: () => void
       <header><span className="title">{tr("录制")}</span><button className="icon" data-close="true" aria-label={tr("关闭")} onClick={onClose}><X size={16} /></button></header>
       {(r.phase === 'recording' || r.phase === 'making' || r.phase === 'done') && r.error && <p className="error" role="alert">{r.error}</p>}
       {(r.phase === 'idle' || r.phase === 'starting') && <>
-        <p className="hint num record-spec">{[`${scene.width} × ${scene.height}`, '30 fps', 'MP4',
-          ...(features.host === 'site' ? [most.seconds < 60 ? tr("最长 {0} 秒", most.seconds) : tr("最长 {0} 分钟", Math.round(most.seconds / 60)), ...(most.mark ? [tr("LivLiv 标记")] : [])] : [])].join(' · ')}</p>
+        <p className="hint num record-spec">{[`${scene.width} × ${scene.height}`, '30 fps', 'MP4', tr('不限时长')].join(' · ')}</p>
         {scene.background === 'transparent' && <p className="hint">{tr("透明背景会录成绿幕")}</p>}
-        {features.host === 'site' && most.mark && <p className="hint"><a href="/pricing" target="_blank" rel="noopener">{tr("会员录 5 分钟，没有标记")}<ExternalLink size={11} /></a></p>}
         {voiced.length + friends.length > 0 && <ul className="record-voices" aria-label={tr("谁的声音录得进去")}>
           {voiced.map((c) => heard(c)
             ? <li key={c.id}><Volume2 size={14} /><div><b>{c.name}</b><span>{tr("声音会录进视频")}</span></div></li>
@@ -84,7 +84,7 @@ export function RecordCard({ onClose, onVoices, onModel }: { onClose: () => void
         </ul>}
         {/* (they are talking already: nothing to start) */}
         {!conv.running && voiced.some((c) => c.lines === 'ai') && <label className="switch"><span>{tr("同时开始对话")}</span><input type="checkbox" checked={withTalk} onChange={(e) => setWithTalk(e.target.checked)} /><i /></label>}
-        <label className="switch" title={tr("建议戴耳机")}><span>{tr("录进麦克风")}</span><input type="checkbox" checked={mic} onChange={(e) => setMic(e.target.checked)} /><i /></label>
+        <label className="switch" title={tr("建议戴耳机")}><span>{tr("录进麦克风")}</span><input type="checkbox" checked={mic} onChange={(e) => { setMicTouched(true); setMic(e.target.checked); setRecordMic(e.target.checked) }} /><i /></label>
         <div className="row end">
           {modelFirst
             ? <button className="primary" onClick={onModel}>{tr('设置模型')}</button>

@@ -23,7 +23,7 @@ function literals(node: ts.Expression): string[] {
   return []
 }
 
-test('every string literal passed to tr() has all four locales', () => {
+test('every string literal passed to tr() has every locale', () => {
   const missing: string[] = []
   let calls = 0
   for (const file of sources(src)) {
@@ -43,5 +43,5 @@ test('every string literal passed to tr() has all four locales', () => {
     visit(sourceFile)
   }
   assert.ok(calls > 1000, `the scan found tr() calls (${calls})`)
-  assert.deepEqual(missing, [], 'add these to src/locales/messages.ts in zh-Hans, zh-Hant, en and ja')
+  assert.deepEqual(missing, [], 'add these to src/locales/messages.ts in zh-Hans, zh-Hant, en, ja and fr')
 })

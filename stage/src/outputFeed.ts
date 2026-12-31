@@ -11,9 +11,8 @@ import { actors } from './actors'
 import { Beat } from './beat'
 import { isOutput, onMsg, outputOpen, post } from './link'
 import { keepTime } from './cut'
-import { features } from './core/platform'
 import { isMinimized } from './outOfSight'
-import { accountNow, onAccount } from './livliv'
+import { onAccount } from './livliv'
 import { offerPictures } from './output/pictures'
 
 let worker: Worker | null = null, beat: Beat | null = null, frame = 0
@@ -38,7 +37,7 @@ function start() {
 }
 function stop() { worker?.terminate(); worker = beat = null; cancelAnimationFrame(frame); actors.forEach((a) => a.byClock(false)) }
 
-export const markShown = () => features.host === 'site' && accountNow().status !== 'unknown' && accountNow().recordMark
+export const markShown = () => false
 
 /** the editor's side (App mounts it once) */
 export function connectOutputFeed() {

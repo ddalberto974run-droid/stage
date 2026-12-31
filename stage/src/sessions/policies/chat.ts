@@ -9,7 +9,7 @@ import type { Run } from '../run'
 import { freely, picked, takePick } from '../speakers'
 import type { Env, Policy } from '../runner'
 
-export function chatPolicy(run: Run, env: Env, setup: { until: number; close(): void }): Policy {
+export function chatPolicy(run: Run, env: Env, setup: { until?: number; close(): void }): Policy {
   // your line answered next; your last line is what it answers (an engine that streams); a word of its own after a
   // quiet while, once. With several characters bound, the one an answer turns to may say one line before you are waited for
   let requested = false, replyToOwner = false, followUps = 0, lastReply = 0, nudges = 0
