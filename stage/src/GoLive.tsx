@@ -5,7 +5,7 @@ import { tr } from './i18n'
 import { useEffect, useState } from 'react'
 import { Check, MonitorPlay, X } from 'lucide-react'
 import { actors, onActors } from './actors'
-import { openOutput, outputClear, outputOpen } from './link'
+import { openOutput, outputClear, windowOpen } from './link'
 import { participants, useScene } from './scene'
 import { features } from './core/platform'
 
@@ -15,11 +15,11 @@ export function GoLiveGuide({ id, onClose, onCount }: { id: string; onClose: () 
   const [, redraw] = useState(0)
   useEffect(() => { const off = onActors(() => redraw((n) => n + 1)), timer = setInterval(() => redraw((n) => n + 1), 500); return () => { off(); clearInterval(timer) } }, [])
   const c = participants(scene).find((i) => i.id === id), a = c && actors.get(c.id)
-  const phase = a?.inputPhase, track = a?.tracking, out = outputOpen(), done = [phase === 'on', !!a?.calibratedAt, out].filter(Boolean).length
+  const phase = a?.inputPhase, track = a?.tracking, out = windowOpen(), done = [phase === 'on', !!a?.calibratedAt, out].filter(Boolean).length
   useEffect(() => onCount?.(done), [done])  // eslint-disable-line react-hooks/exhaustive-deps
   if (!c) return null
   const clear = scene.background === 'transparent'
-  const open = () => { if (!outputOpen()) openOutput(scene.width, scene.height, outputClear({ scenes })) }
+  const open = () => { if (!windowOpen()) openOutput(scene.width, scene.height, outputClear({ scenes })) }
   const steps = [
     { ok: phase === 'on', title: tr('允许使用摄像头'), run: () => { if (phase === 'error') a?.retryInput() },
       how: phase === 'error' ? a!.error : phase === 'on' ? track?.face ? tr('面捕已连接') : tr('未识别到面部') : tr('正在连接摄像头…') },

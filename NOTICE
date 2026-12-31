@@ -17,5 +17,10 @@ https://github.com/Myriad-You/myriad-figure-player; its own NOTICE is in that
 package. stage/test/fixtures/figure/ is that project's test figure,
 drawn by a script, under the same license.
 
+The webcam for Windows (camera/) is made from softcam (MIT License,
+Copyright (c) 2020 tshino), https://github.com/tshino/softcam, and Microsoft's DirectShow
+base classes (MIT License); both notices are in desktop/build/stage/camera-notices.txt and
+go with the app.
+
 The sound effects in stage/src/assets/sounds/ are recordings in the public domain
 (CC0 1.0), listed in stage/src/assets/sounds/CREDITS.md.

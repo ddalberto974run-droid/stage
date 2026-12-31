@@ -21,6 +21,7 @@ import type { RealtimeSockets } from './realtimeSocket'
 import type { BilibiliHost } from './bilibili'
 import type { BlivechatHost } from './blivechat'
 import type { ObsHost } from './obs'
+import type { CameraHost } from './camera'
 import type { UpdateCheck } from './updates'
 import { ownTitleBar, setTitleBar } from './titleBar'
 
@@ -36,6 +37,7 @@ export type IpcDeps = {
   bilibili?: BilibiliHost
   blivechat?: BlivechatHost
   obs?: ObsHost
+  camera?: CameraHost
   updates?: UpdateCheck
   capabilities: () => string[]
   local: () => { port: number; commandUrl: string } | null
@@ -46,7 +48,7 @@ export function registerIpc(deps: IpcDeps) {
   ipcMain.on('livliv:info', (e) => {
     const role = stageOf(BrowserWindow.fromWebContents(e.sender)) ? 'stage' : 'main'
     const stageEditor = APP === 'stage' && e.sender === mainContents()
-    e.returnValue = trusted(e) ? { api: 1, version: VERSION, platform: process.platform, role, stageEditor, titleBar: ownTitleBar(stageEditor) } : null
+    e.returnValue = trusted(e) ? { api: 1, version: VERSION, platform: process.platform, role, stageEditor, titleBar: ownTitleBar(stageEditor), hasCamera: stageEditor && !!deps.camera } : null
   })
   // the API keys and the sign-in, kept encrypted (secrets.ts): read once as the editor starts, synchronously, because
   // the page reads its settings as it loads; a save answers once the file is written. The Stage editor only; never
@@ -116,6 +118,14 @@ export function registerIpc(deps: IpcDeps) {
     if (op === 'scene') return obs.scene(a, b)
     if (op === 'stream' && typeof a === 'boolean') return obs.stream(a)
     throw new Error('Unknown OBS operation')
+  })
+  // Stage's own webcam (camera.ts): the Stage editor only
+  handle('livliv:camera', (event, op, value) => {
+    const { camera } = deps
+    if (!camera || APP !== 'stage' || event.sender !== mainContents()) throw new Error('Stage editor only')
+    if (op === 'get') return camera.state()
+    if (op === 'set' && typeof value === 'boolean') return camera.set(value)
+    throw new Error('Unknown camera operation')
   })
   // a newer release on GitHub (updates.ts): the Stage editor only; null in a development run, which never checks
   handle('livliv:updates', (event, op, value) => {

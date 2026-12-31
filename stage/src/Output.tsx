@@ -2,12 +2,13 @@
 // capture: a browser source runs in another browser, which the editor can't reach). It shows what the editor sends
 // (link.ts): the scene, the conversation's lines and turns, each character's pose every frame, and makes no sound.
 // A transparent stage stays transparent, in a see-through window with no frame: drag it anywhere to move it, close it
-// from the editor's button. On livliv.ai/stage on the free plan the editor asks for the LivLiv mark in the corner.
+// from the editor's button. The desktop app's webcam is the same page with no window (isCamera): a transparent stage is on
+// green there, as in a recording, since a camera has no transparency. On livliv.ai/stage on the free plan the editor asks for the LivLiv mark in the corner.
 import { PRODUCT } from './core/product'
 import { useEffect, useState } from 'react'
 import { actors } from './actors'
 import { mirrorConv, type ConvState } from './conversation'
-import { isClear, onMsg, post } from './link'
+import { isCamera, isClear, onMsg, post } from './link'
 import { loadable, localModels, store, type Scene } from './scene'
 import { Stage } from './Stage'
 import { tr, useLocale } from './i18n'
@@ -20,10 +21,11 @@ export default function Output() {
   useEffect(() => {
     document.documentElement.classList.add('output')
     if (isClear) document.documentElement.classList.add('clear')
-    const bye = () => post({ t: 'bye' })
+    const whose = isCamera ? { camera: true as const } : {}
+    const bye = () => post({ t: 'bye', ...whose })
     window.addEventListener('pagehide', bye)
-    post({ t: 'hello', clear: isClear })
-    const alive = setInterval(() => post({ t: 'alive', clear: isClear }), 2000)
+    post({ t: 'hello', clear: isClear, ...whose })
+    const alive = setInterval(() => post({ t: 'alive', clear: isClear, ...whose }), 2000)
     const off = onMsg((m) => {
       if (m.t === 'assets') localModels.set(m.key, new Map(m.files))
       else if (m.t === 'scene') {
@@ -37,15 +39,15 @@ export default function Output() {
       else if (m.t === 'conv') mirrorConv(m.conv as Partial<ConvState>)
       else if (m.t === 'pose') actors.get(m.id)?.follow(m.pose)
       else if (m.t === 'mark') setMark(m.on)
-      else if (m.t === 'close') window.close()
+      else if (m.t === 'close' && !isCamera) window.close()
     })
     return () => { clearInterval(alive); off(); window.removeEventListener('pagehide', bye) }
   }, [])
   useEffect(() => { document.title = tr("{0} · 输出", PRODUCT.name) }, [locale])
   return (
-    <div className="app show output">
+    <div className={`app show output${isCamera ? ' camera' : ''}`}>
       <Stage insets={NONE} zoom="fit" setZoom={() => {}} onMenu={() => {}} empty={null} mark={mark} />
-      {!linked && <p className="output-wait">{tr("正在连接舞台…")}</p>}
+      {!linked && !isCamera && <p className="output-wait">{tr("正在连接舞台…")}</p>}
     </div>
   )
 }

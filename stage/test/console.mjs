@@ -153,6 +153,13 @@ try {
     assert.equal(await page.evaluate(() => window.__stage.store.get().topic), topic)
     assert.equal(await page.evaluate(() => document.activeElement.classList.contains('topic-tag')), true)
   }
+  // the desktop's 直播间 card, all of it unfolded on a low window, ends over the controls: 结束 is within reach
+  await page.setViewportSize({ width: 1280, height: 720 }); await conv({ mode: 'live' })
+  await page.evaluate(async () => { const { ui } = await import('/src/shell/ui.ts'); ui.set({ log: false, pop: 'live' }) }); await page.locator('.live-settings').waitFor()
+  await page.evaluate(() => { const card = document.querySelector('.live-settings'); card.classList.add('desktop-live-settings'); card.querySelectorAll('details').forEach((d) => { d.open = true }) }); await page.waitForTimeout(250)
+  await page.screenshot({ path: join(artifacts, 'live-card.png') })
+  assert.ok(await page.locator('.live-settings').evaluate((card) => card.scrollHeight > card.clientHeight), 'as tall as it gets')
+  assert.equal(await page.locator('.control.end').evaluate((e) => { const r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) }), true, '结束 is not under the card')
   await page.context().close()
 
   // a phone: every name is there, none leaves the screen in any language, and 结束 takes two taps

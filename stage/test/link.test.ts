@@ -15,7 +15,7 @@ Object.assign(globalThis, {
   screen: { availWidth: 1920, availHeight: 1080 },
   window: { devicePixelRatio: 1, open: (...args: string[]) => { opened.push(args); return refuses ? null : {} } },
 })
-const { closeOutput, openOutput, outputClear, outputNeedsClear, outputOpen } = await import('../src/link')
+const { closeOutput, openOutput, outputClear, outputNeedsClear, outputOpen, windowOpen } = await import('../src/link')
 const output = new Channel('livliv-stage')
 /** a message from the output window, once the editor's side has it (a channel of the test's own, held open until it
  *  hears it, hears it the same moment) */
@@ -90,4 +90,13 @@ test('an editor that reloads takes the window\'s own word for whether it is see-
   assert.deepEqual([outputOpen(), outputNeedsClear(true)], [true, false])
   await say({ t: 'alive', clear: false }); assert.equal(outputNeedsClear(true), true)
   closeOutput()
+})
+
+test('the webcam\'s page takes the stage out too, but is no output window', async () => {
+  const both = () => [outputOpen(), windowOpen()]
+  closeOutput(); await say({ t: 'bye' }); await say({ t: 'hello', clear: false, camera: true }); assert.deepEqual(both(), [true, false])
+  // nor does it say what the window is like, or that it has come
+  openOutput(1280, 720, true); await say({ t: 'alive', clear: false, camera: true }); assert.equal(outputNeedsClear(true), false); assert.deepEqual(both(), [true, false])
+  await say({ t: 'hello', clear: true }); assert.deepEqual(both(), [true, true]); await say({ t: 'bye', camera: true }); assert.deepEqual(both(), [true, true])
+  await say({ t: 'bye' }); assert.deepEqual(both(), [false, false])
 })

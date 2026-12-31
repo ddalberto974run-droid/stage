@@ -10,7 +10,7 @@ productName: LivLiv Stage
 copyright: Copyright © 2026 LivLiv
 extraMetadata:
   name: livliv-stage-app
-  version: 1.1.1  # the same as stage/package.json, which the About section shows (src/test/version.test.ts checks)
+  version: 1.1.2  # the same as stage/package.json, which the About section shows (src/test/version.test.ts checks)
   # Electron's app name: the Keychain item (macOS) and keyring entry (Linux) that encrypt saved keys are named after
   # it, so it stays LivLiv Stage whatever productName above says (scripts/check-stage-pack.cjs checks it)
   productName: LivLiv Stage
@@ -47,6 +47,12 @@ publish: null
 toolsets:
   nsis: "1.2.1"
 win:
+  # Stage's webcam (src/cameraInstall.ts): the two DLLs and the native module, built on Windows from ../camera
+  extraResources:
+    - from: build/stage/camera
+      to: camera
+    - from: build/stage/camera-notices.txt
+      to: camera/THIRD-PARTY-NOTICES.txt
   target:
     - target: nsis
       arch: [x64]

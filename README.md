@@ -77,7 +77,7 @@ Not sure yet? **Watch a demo first**: free, with nothing to set up.
   computer (desktop app). Push to talk, and realtime voice calls.
 - **Live.** Twitch chat, Bilibili chat (desktop app; by itself or through
   [blivechat](https://github.com/xfgryujk/blivechat)), OBS output (the desktop app can set OBS up and switch its
-  scenes), face tracking with your camera, a gamepad, games and the Neuro SDK, and a friend on stage with you. **AI goes live** rides out network blips and busy services.
+  scenes), a webcam of its own for apps that only take a camera (desktop app, Windows; no OBS needed), face tracking with your camera, a gamepad, games and the Neuro SDK, and a friend on stage with you. **AI goes live** rides out network blips and busy services.
 - **On-stream overlays.** Chat, gift alerts (with a picture each for small gifts, big ones and
   memberships), a goal bar, a countdown, a clock, a schedule and a song list, drawn on the stage, so OBS and your recordings
   show them too. Seven looks, or describe one and your own model makes it; it can draw a background or a sticker as well.

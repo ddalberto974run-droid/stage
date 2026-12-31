@@ -38,6 +38,7 @@ import type { RealtimeSocketEvent } from '#protocol/realtime'
 import type { BilibiliRoomEvent, BilibiliState } from '#protocol/bilibili'
 import type { BlivechatEvent, BlivechatState } from '#protocol/blivechat'
 import type { ObsSetup, ObsState } from '#protocol/obs'
+import type { CameraState } from '#protocol/camera'
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 
 const info = ipcRenderer.sendSync('livliv:info') as DesktopInfo | null
@@ -146,6 +147,16 @@ if (info) {
           return () => { ipcRenderer.removeListener('livliv:blivechat-room', listener) }
         },
       },
+      // Stage's own webcam (camera.ts), where the app has one
+      ...(info.hasCamera ? { camera: {
+        get: (): Promise<CameraState> => invoke('livliv:camera', 'get'),
+        set: (on: boolean): Promise<CameraState> => invoke('livliv:camera', 'set', on),
+        onState: (callback: (state: CameraState) => void) => {
+          const listener = (_event: IpcRendererEvent, value: CameraState) => callback(value)
+          ipcRenderer.on('livliv:camera-state', listener)
+          return () => { ipcRenderer.removeListener('livliv:camera-state', listener) }
+        },
+      } } : {}),
       // OBS, through its own WebSocket server (obs.ts): the password goes in and never comes back
       obs: {
         get: (): Promise<ObsState> => invoke('livliv:obs', 'get'),
