@@ -7,7 +7,7 @@ import { actors, onActors } from './actors'
 import { givingOf, inWords } from './chat/words'
 import { useChat } from './danmaku'
 import { getLocale, tr } from './i18n'
-import { openOutput, outputClear, outputOpen } from './link'
+import { openOutput, outputClear, windowOpen } from './link'
 import { participants, store, useScene } from './scene'
 import { hitExpression, HIT_ACTIONS, PROP_IDS, readThrows, VOLLEY, type Ask, type HitAction, type ThrowSettings } from './throwPlan'
 import { propName, propUrl } from './throwProps'
@@ -24,10 +24,10 @@ export function AudienceThrows() {
   const { scene } = useScene(), s = readThrows(scene.talk.throws), live = useThrows(), chat = useChat(), name = throwsName(), words = givingOf(chat.rooms, chat.source), gift = words.map((w) => w.gift).find((g) => g !== null)
   const [open, setOpen] = useState(s.on)
   const [word, setWord] = useState(s.command.word), [copied, setCopied] = useState(false)
-  const [output, setOutput] = useState(outputOpen())
+  const [output, setOutput] = useState(windowOpen())
   const [, redraw] = useState(0)
   useEffect(() => onActors(() => redraw((n) => n + 1)), [])
-  useEffect(() => { const timer = setInterval(() => setOutput(outputOpen()), 500); return () => clearInterval(timer) }, [])
+  useEffect(() => { const timer = setInterval(() => setOutput(windowOpen()), 500); return () => clearInterval(timer) }, [])
   const cast = participants(scene).filter((c) => !c.remote)
   const target = cast.find((c) => c.id === s.character) ?? cast[0]
   const actor = target && actors.get(target.id)

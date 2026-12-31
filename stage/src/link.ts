@@ -11,9 +11,12 @@ const query = new URLSearchParams(location.search)
 export const isOutput = query.has('output')
 /** the output window is see-through (&clear=1: a scene of the project is transparent, and the shell made it so) */
 export const isClear = query.has('clear')
+/** the page behind the desktop app's webcam (&camera=1, desktop/src/camera.ts): no window anybody sees, and never clear */
+export const isCamera = query.has('camera')
 
 export type Msg =
-  | { t: 'hello'; clear: boolean } | { t: 'alive'; clear: boolean } | { t: 'bye' }  // output -> editor; clear: it is see-through
+  // output -> editor; clear: it is see-through; camera: it is the webcam's page, not a window
+  | { t: 'hello'; clear: boolean; camera?: true } | { t: 'alive'; clear: boolean; camera?: true } | { t: 'bye'; camera?: true }
   | { t: 'scene'; scene: unknown } | { t: 'conv'; conv: unknown } | { t: 'close' }  // editor -> output
   | { t: 'pose'; id: string; pose: PlaybackPose }
   | { t: 'assets'; key: string; files: [string, Blob][] }
@@ -31,15 +34,22 @@ export const onMsg = (f: (m: Msg) => void) => { handlers.add(f); return () => { 
 
 // editor: is an output window open (it says so every 2 s)?
 let seen = 0
+/** the same of the webcam's page */
+let filmed = 0
 /** when an output window was last asked for (0: none waiting to say hello) */
 let asked = 0
 /** whether the window is see-through: as asked for, then as it says itself (an editor that reloads finds it open) */
 let clearOne = false
 if (!isOutput) onMsg((m) => {
+  if ((m.t === 'hello' || m.t === 'alive' || m.t === 'bye') && m.camera) { filmed = m.t === 'bye' ? 0 : performance.now(); return }
   if (m.t === 'hello' || m.t === 'alive') { seen = performance.now(); if (typeof m.clear === 'boolean') clearOne = m.clear }
   else if (m.t === 'bye') seen = asked = 0
 })
-export const outputOpen = () => !isOutput && seen > 0 && performance.now() - seen < 5000
+const heardOf = (at: number) => !isOutput && at > 0 && performance.now() - at < 5000
+/** the output window is open, for OBS to capture */
+export const windowOpen = () => heardOf(seen)
+/** the stage goes out: by the output window, or by the webcam while an app has it open */
+export const outputOpen = () => windowOpen() || heardOf(filmed)
 
 /** opens the output window at the scene's own pixels, for OBS to capture it sharp, or as big as fits the screen (the
  *  40 leaves room for a title bar). clear: a see-through window (outputClear), which the shell makes (security.ts).

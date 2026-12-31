@@ -2,10 +2,11 @@ import { PRODUCT } from './core/product'
 import { tr } from './i18n'
 import { useEffect, useRef, useState } from 'react'
 import { MonitorPlay, X } from 'lucide-react'
-import { closeOutput, openOutput, outputClear, outputNeedsClear, outputOpen, reopenOutput } from './link'
+import { closeOutput, openOutput, outputClear, outputNeedsClear, windowOpen, reopenOutput } from './link'
 import { store, useScene } from './scene'
 import { features } from './core/platform'
 import { ObsLink } from './ObsLink'
+import { Webcam } from './Webcam'
 import { useObs } from './obs'
 import { ui } from './shell/ui'
 
@@ -15,10 +16,10 @@ export function OutputPanel({ open, onClose, onDesktop }: { open: boolean; onClo
   // switching between an opaque scene and a transparent one keeps the window, and so OBS's capture of it; so does the
   // last transparent scene going, for a see-through window shows the opaque ones as they are
   const shape = [scene.width, scene.height].join(':'), last = useRef(shape)
-  useEffect(() => { const timer = setInterval(() => setConnected(outputOpen()), 500); return () => clearInterval(timer) }, [])
+  useEffect(() => { const timer = setInterval(() => setConnected(windowOpen()), 500); return () => clearInterval(timer) }, [])
   useEffect(() => {
     const more = outputNeedsClear(clear)
-    if ((shape !== last.current || more) && outputOpen()) {
+    if ((shape !== last.current || more) && windowOpen()) {
       reopenOutput(scene.width, scene.height, clear)
       // the capture the app made in OBS follows by itself while it is linked; one added by hand may stay on the window
       // that went. Said after what the set just put in says of itself (kitMake.ts), which one note at a time would hide
@@ -43,6 +44,7 @@ export function OutputPanel({ open, onClose, onDesktop }: { open: boolean; onClo
     <div className="row">{features.shell && <button className={scene.background === 'transparent' ? 'on' : ''} onClick={() => store.set({ background: 'transparent' })}>{tr("透明背景")}</button>}
       <button className={scene.background === '#00b140' ? 'on' : ''} onClick={() => store.set({ background: '#00b140' })}>{tr("绿幕")}</button></div>
     <ObsLink />
+    <Webcam transparent={scene.background === 'transparent'} />
     {automatic ? <details className="output-help"><summary>{tr('手动设置')}</summary>{steps}</details> : steps}
     {!features.shell && <p className="hint output-web-note">{tr("别让其他窗口完全盖住输出窗口，否则画面会停住。")}</p>}
     {!features.shell && onDesktop && <button className="link output-desktop-link" onClick={onDesktop}>{tr("需要透明背景或后台不中断？了解桌面版")}</button>}
@@ -50,7 +52,7 @@ export function OutputPanel({ open, onClose, onDesktop }: { open: boolean; onClo
       <p className="hint">{tr("角色声音和音效：采集 {0} 的应用音频。你的声音：添加麦克风音频输入。", PRODUCT.name)}</p>
       <p className="hint">{tr("透明采集出现黑底时，切换绿幕并在 OBS 添加色度键滤镜。")}</p>
     </details>
-    <button className="primary wide" onClick={() => { if (outputOpen()) closeOutput(); else openOutput(scene.width, scene.height, clear); setConnected(outputOpen()) }}>
+    <button className="primary wide" onClick={() => { if (windowOpen()) closeOutput(); else openOutput(scene.width, scene.height, clear); setConnected(windowOpen()) }}>
       <MonitorPlay size={15} />{connected ? tr("关闭输出窗口") : tr("打开输出窗口")}
     </button>
     {connected && <p className="hint ok">{tr("输出窗口已打开")}</p>}

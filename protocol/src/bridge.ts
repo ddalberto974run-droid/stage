@@ -12,6 +12,7 @@ import type { RealtimeSocketEvent } from './realtime'
 import type { BilibiliRoomEvent, BilibiliState } from './bilibili'
 import type { BlivechatEvent, BlivechatState } from './blivechat'
 import type { ObsSetup, ObsState } from './obs'
+import type { CameraState } from './camera'
 
 /** a global hotkey: the keys and the command they send */
 export type Binding = { accelerator: string; do: string }
@@ -21,7 +22,7 @@ export type Shortcut = Binding & { ok: boolean; why?: string }
  *  check is the switch in Settings → General; newer is null when there is none, its note was closed or the switch is off */
 export type UpdateNote = { check: boolean; newer: { version: string; url: string } | null }
 /** who is asking: the shell's version, the system, a stage window or the main one, and whether it is the Stage editor */
-export type DesktopInfo = { api: 1; version: string; platform: string; role: 'main' | 'stage'; stageEditor: boolean; /** the page draws this window's title bar */ titleBar?: boolean }
+export type DesktopInfo = { api: 1; version: string; platform: string; role: 'main' | 'stage'; stageEditor: boolean; /** the page draws this window's title bar */ titleBar?: boolean; /** the app has a webcam of its own (camera below) */ hasCamera?: boolean }
 
 export type DesktopApi = DesktopInfo & {
   // ------------------------------------------------ the Stage editor only
@@ -84,6 +85,8 @@ export type DesktopApi = DesktopInfo & {
     stream(on: boolean): Promise<boolean>
     onState(callback: (state: ObsState) => void): () => void
   }
+  /** Stage's own webcam (Windows): absent where the app has none */
+  camera?: { get(): Promise<CameraState>; set(on: boolean): Promise<CameraState>; onState(callback: (state: CameraState) => void): () => void }
   /** blivechat on this computer, whose plugin Stage is: choose asks for its folder and puts the plugin there */
   blivechat?: {
     get(): Promise<BlivechatState>; choose(): Promise<BlivechatState>; remove(): Promise<BlivechatState>

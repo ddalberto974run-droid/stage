@@ -22,7 +22,8 @@ import { copiesPictures, showPicture } from './output/pictures'
 import { propSource, useImageGeometry } from './propGeometry'
 import { CONTROLS, controlOf, controlSettings, type Control } from './workflow'
 import { useAiLabel } from './aiLabel'
-import { aiLabel, aiLabelBox, markBox, showsAI, TEXT_EDGE, textFont } from './paint'
+import { aiLabel, aiLabelBox, GREEN, markBox, showsAI, TEXT_EDGE, textFont } from './paint'
+import { isCamera } from './link'
 import { ThrowLayer } from './ThrowLayer'
 import { WidgetView } from './WidgetView'
 import { WipeLayer } from './WipeLayer'
@@ -78,7 +79,7 @@ export function Stage({ insets, empty, onMenu, zoom, setZoom, mark = false, bar 
   const background = usePicture(scene.backgroundAsset), backgroundValue = scene.backgroundAsset ? background.url ? imageBackground(background.url) : '#f7f4ef' : scene.background
   const checker = 16 / s  // 8 screen pixels a square, whatever the zoom
   const bg: CSSProperties = backgroundValue === 'transparent'
-    ? (edit ? { backgroundColor: '#fff', backgroundImage: 'conic-gradient(#ebe9e5 25%, #fff 0 50%, #ebe9e5 0 75%, #fff 0)', backgroundSize: `${checker}px ${checker}px` } : { background: 'transparent' })
+    ? (edit ? { backgroundColor: '#fff', backgroundImage: 'conic-gradient(#ebe9e5 25%, #fff 0 50%, #ebe9e5 0 75%, #fff 0)', backgroundSize: `${checker}px ${checker}px` } : { background: isCamera ? GREEN : 'transparent' })
     : { background: backgroundValue }
   return (
     <div className={`stage-box ${mode}`} ref={box} onPointerDown={deselect} style={{ overflow: zoomed ? 'auto' : 'hidden' }}>

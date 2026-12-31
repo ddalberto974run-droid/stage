@@ -11,6 +11,9 @@ import type { CmdBody } from '#protocol/commands'
 
 let main: BrowserWindow | null = null
 let quitAfterEditor = false
+let closed = () => {}
+/** the editor's window has gone (the app may stay, on macOS) */
+export const onEditorClosed = (f: () => void) => { closed = f }
 /** quitting with an output open (OBS captures it): the editor goes first, as it may ask Leave / Stay (live, recording).
  *  Quitting closes every window at once, newest first, so the output would be gone before the question and Stay would
  *  keep the stream without it. Leave closes the editor, its outputs go with it (security.ts) and the quit goes on; Stay
@@ -93,6 +96,7 @@ export function openMain(): BrowserWindow {
   win.once('ready-to-show', () => win.show())
   win.on('closed', () => {
     if (main === win) main = null
+    closed()
     if (quitAfterEditor) { quitAfterEditor = false; app.quit() }
   })
   win.loadURL(home)

@@ -47,6 +47,12 @@ publish: null
 toolsets:
   nsis: "1.2.1"
 win:
+  # Stage's webcam (src/cameraInstall.ts): the two DLLs and the native module, built on Windows from ../camera
+  extraResources:
+    - from: build/stage/camera
+      to: camera
+    - from: build/stage/camera-notices.txt
+      to: camera/THIRD-PARTY-NOTICES.txt
   target:
     - target: nsis
       arch: [x64]

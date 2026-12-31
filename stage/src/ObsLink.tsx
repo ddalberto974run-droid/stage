@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { OBS_ADDRESS, readObsAddress, type ObsSetup, type ObsStream } from '../../protocol/src/obs'
 import { tr } from './i18n'
-import { openOutput, outputClear, outputOpen } from './link'
+import { openOutput, outputClear, windowOpen } from './link'
 import { bridge, goInObs, heard, pair, useObs } from './obs'
 import { useScene } from './scene'
 
@@ -32,7 +32,7 @@ export function ObsLink() {
   }
   const setUp = async () => {
     setBusy(true); setDone(null)
-    if (!outputOpen()) openOutput(scene.width, scene.height, outputClear({ scenes }))
+    if (!windowOpen()) openOutput(scene.width, scene.height, outputClear({ scenes }))
     try { setDone(await app.setUp()) } catch { setDone({ ok: false, why: 'failed' }) } finally { setBusy(false) }
   }
   if (obs.status !== 'on') {

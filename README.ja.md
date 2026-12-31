@@ -75,7 +75,7 @@ Stage は「何をしたいか」から始まります。やりたいことを�
   会話（AI キャラクター 1 人でも複数でも）では [Project AIRI](https://github.com/moeru-ai/airi) が記憶を受け持ちます。
 - **声。** OpenAI、Alibaba Cloud Model Studio、SiliconFlow、Aniwaffle、Kokoro、または [Voicebox](https://voicebox.sh)
   でこのコンピューター上の無料の声（デスクトップ版）。押して話す、リアルタイム通話にも対応。
-- **配信。** Twitch のコメント、bilibili のコメント（デスクトップ版。直接、または [blivechat](https://github.com/xfgryujk/blivechat) 経由）、OBS 出力（デスクトップ版は OBS の設定とシーン切り替えも）、カメラでのフェイストラッキング、ゲームパッド、ゲーム接続と Neuro SDK、
+- **配信。** Twitch のコメント、bilibili のコメント（デスクトップ版。直接、または [blivechat](https://github.com/xfgryujk/blivechat) 経由）、OBS 出力（デスクトップ版は OBS の設定とシーン切り替えも）、カメラしか使えないアプリ向けの仮想カメラ（Windows のデスクトップ版。OBS は不要）、カメラでのフェイストラッキング、ゲームパッド、ゲーム接続と Neuro SDK、
   友だちと一緒にステージへ。**AI が配信** は、ネットワークの瞬断やサービスの混雑ですぐには止まりません。
 - **配信素材。** コメント欄、ギフト通知（小さなギフト・大きなギフト・メンバー加入ごとに画像を付けられます）、目標バー、カウントダウン、時計、配信予定、セットリストをステージに直接表示。OBS にも録画にも映ります。
   スタイルは 7 種類。好みを言葉で伝えれば自分のモデルが作り、背景やステッカーも描けます。配信をひとことで伝えれば一式も作れます：

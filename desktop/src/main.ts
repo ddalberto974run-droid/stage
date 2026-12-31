@@ -11,7 +11,7 @@ import { APP, APP_ORIGIN, DEV, flag, LIVLIV_API, NAME, ORIGINS, STAGE_BUILT, STA
 import { applyHotkeys, defaultBindings, hotkeyState, stageBindings } from './hotkeys'
 import { registerIpc } from './ipc'
 import { startLocalApi, type LocalApi } from './localApi'
-import { closeEditorThenQuit, deliverMain, mainContents, openMain } from './mainWindow'
+import { closeEditorThenQuit, deliverMain, mainContents, onEditorClosed, openMain } from './mainWindow'
 import { startProbe, startStageProbe } from './probe'
 import { hardenSession, lastOutput, onOutputOpened, outputOpen } from './security'
 import { saveDownloads } from './downloads'
@@ -31,6 +31,9 @@ import { realtimeSockets, type Socket } from './realtimeSocket'
 import { bilibiliHost, type ChatSocket } from './bilibili'
 import { blivechatHost } from './blivechat'
 import { obsHost, type ObsSocket } from './obs'
+import { cameraHost } from './camera'
+import { cameraModule, registerCamera } from './cameraInstall'
+import { cameraPage } from './cameraPage'
 import { updateCheck } from './updates'
 import { readFileSync, renameSync, writeFileSync } from 'node:fs'
 
@@ -102,7 +105,16 @@ const obs = APP === 'stage' ? obsHost({
   tell: (state) => { const page = mainContents(); if (page && !page.isDestroyed()) page.send('livliv:obs-state', state) },
 }) : null
 void keysOpen.then(() => obs?.resume())
+// Stage's own webcam, where this build has its files: Windows, or a stand-in for them in development (--camera-dir)
+const cameraDir = (DEV ? flag('camera-dir') : undefined) ?? (process.platform === 'win32' ? join(process.resourcesPath, 'camera') : undefined), filmed = APP === 'stage' && cameraDir ? cameraModule(cameraDir, DEV ? flag('camera-module') : undefined) : null
+const camera = filmed && cameraDir ? cameraHost({
+  native: filmed, picture: cameraPage, keep: (on) => update((s) => { s.camera = on }),
+  register: () => process.platform === 'win32' ? registerCamera({ from: cameraDir, home: join(process.env.LOCALAPPDATA || join(app.getPath('home'), 'AppData', 'Local'), 'LivLiv', 'Stage Camera'), system: process.env.SystemRoot || 'C:\\Windows' }) : Promise.resolve(true),
+  tell: (state) => { const page = mainContents(); if (page && !page.isDestroyed()) page.send('livliv:camera-state', state) },
+}) : null
 onOutputOpened(() => { void obs?.windowOpened() })
+// its page has no window to close: it would keep the app running with nothing to see
+onEditorClosed(() => camera?.close())
 // a newer release on GitHub, once a day (updates.ts), through the system's network settings (a proxy too). A packaged
 // app only: in development app.getVersion() is this folder's package.json (the site shell's 0.1.0), no release's
 const updates = APP === 'stage' && !DEV ? updateCheck({
@@ -176,6 +188,7 @@ function startStage() {
   syncHotkeys()
   void syncLocalApi()
   void motionInput?.configure(settings().trackingInput)
+  if (settings().camera) void camera?.set(true)
   console.log(`[livliv] LivLiv Stage ${VERSION} on ${APP_ORIGIN}${STAGE_BUILT ? ` (${STAGE_DIR}, LivLiv at ${LIVLIV_API})` : ''}${DEV ? ' (development)' : ''}`)
 }
 
@@ -203,6 +216,7 @@ else {
       ...(bilibili ? { bilibili } : {}),
       ...(blivechat ? { blivechat } : {}),
       ...(obs ? { obs } : {}),
+      ...(camera ? { camera } : {}),
       ...(updates ? { updates } : {}),
       ...(motionInput ? { tracking: { get: () => motionInput.state(), set: async (value) => { update((s) => { s.trackingInput = value }); return motionInput.configure(value) } } } : {}),
       capabilities: () => (APP === 'stage' ? ['global-hotkeys', ...(api ? ['local-commands'] : [])] : capabilities()),
@@ -258,5 +272,5 @@ else {
     closingGame = true
     void airiGames.stop().catch((error: unknown) => console.error('[AIRI game close]', error)).finally(() => { gameClosed = true; app.quit() })
   })
-  app.on('will-quit', () => { globalShortcut.unregisterAll(); void collab?.close().catch((error: unknown) => console.error('[collab close]', error)); void neuro?.close().catch((error: unknown) => console.error('[Neuro close]', error)); void motionInput?.close().catch((error) => console.error('[tracking close]', error)); obs?.close(); flush() })
+  app.on('will-quit', () => { globalShortcut.unregisterAll(); void collab?.close().catch((error: unknown) => console.error('[collab close]', error)); void neuro?.close().catch((error: unknown) => console.error('[Neuro close]', error)); void motionInput?.close().catch((error) => console.error('[tracking close]', error)); obs?.close(); camera?.close(); flush() })
 }

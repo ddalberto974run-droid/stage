@@ -5,7 +5,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { CalendarDays, Check, Clock, Gift, ListMusic, MessageSquareText, Sparkles, Target, Timer, X } from 'lucide-react'
 import { brainReady, useBrainConfig } from './brain'
 import { tr } from './i18n'
-import { openOutput, outputClear, outputOpen } from './link'
+import { openOutput, outputClear, windowOpen } from './link'
 import { KitMaker } from './KitMaker'
 import { useKit } from './kitMake'
 import { PictureMaker } from './PictureMaker'
@@ -34,13 +34,13 @@ function theSame(type: WidgetType): Partial<WidgetItem> {
 export function WidgetsPanel({ onClose, onSettings }: { onClose: () => void; onSettings: () => void }) {
   const { scene } = useScene(), brain = useBrainConfig(), there = scene.items.filter(isWidget)
   const [picked, setPicked] = useState<Made>({ look: there[0]?.look ?? LOOKS[0].look }), [style, setStyle] = useState(''), [error, setError] = useState('')
-  const [busy, setBusy] = useState<AbortController | null>(null), [mine, setMine] = useState<Made | null>(null), [output, setOutput] = useState(outputOpen())
+  const [busy, setBusy] = useState<AbortController | null>(null), [mine, setMine] = useState<Made | null>(null), [output, setOutput] = useState(windowOpen())
   const run = useRef<AbortController | null>(null)
   // a page with something going on, or with something to say, has a dot
   const page = useUi().materials, kit = useKit(), making = useMaking(), tabs = useId()
   const dots = { one: !!(busy || error), set: !!(kit.step || kit.error || kit.held.length || kit.sets.some((s) => s && 'error' in s && s.error !== tr('已取消'))), picture: !!(making.busy || making.error || making.held) }
   useEffect(() => () => run.current?.abort(), [])
-  useEffect(() => { const timer = setInterval(() => setOutput(outputOpen()), 500); return () => clearInterval(timer) }, [])
+  useEffect(() => { const timer = setInterval(() => setOutput(windowOpen()), 500); return () => clearInterval(timer) }, [])
   const wear = (made: Made) => {
     setPicked(made)
     // in every scene: one show, one look

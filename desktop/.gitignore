@@ -3,3 +3,5 @@ dist/
 # electron-builder output (electron-builder.yml and electron-builder.stage.yml: directories.output)
 release/
 release-stage/
+# the webcam for Windows, built on Windows from ../camera (electron-builder.stage.yml)
+build/stage/camera/
