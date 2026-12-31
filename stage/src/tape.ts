@@ -12,7 +12,7 @@ import { store, type Scene } from './scene'
 import type { Line } from './core/lines'
 import type { Params, View } from '@livliv-dev/player'
 import { routeMicrophone } from './microphone'
-import { deviceError, inputs, microphoneConstraints, onInputs } from './devices'
+import { deviceError, inputs, microphoneConstraints, onInputs, refreshDevices } from './devices'
 import { onRemoteSounds, remoteSounds } from './collab/streams'
 import { onThrown } from './throws'
 import type { Flight } from './throwPlan'
@@ -90,6 +90,8 @@ export async function record(mic: boolean, inputStatus?: (error: Error | null) =
   // the microphone first: it may be refused, and then nothing has started
   let microphoneId = inputs().microphone, inputRun = 0, offInput = () => {}, inputError: Error | null = null
   const stream = mic ? await navigator.mediaDevices.getUserMedia({ audio: microphoneConstraints() }) : null
+  // permission reveals device names: pick BlackHole now if the user has not chosen another input
+  if (stream) void refreshDevices()
   let microphone: { context: AudioContext; route: ReturnType<typeof routeMicrophone>; raw: MediaStream | null; output: MediaStreamAudioDestinationNode } | null = null
   if (stream) {
     const context = new AudioContext()

@@ -7,6 +7,7 @@ import { busGain, useMixer } from '../mixer'
 import { participants, useScene, type CharacterItem } from '../scene'
 import { useAccount } from '../livliv'
 import { rec, recording, useRecording } from '../recording'
+import { includeMicByDefault, prepareRecordingInput, setRecordMic, useInputs } from '../devices'
 import { useActiveSpeech, voiceRoute } from '../voiceApi'
 import { demoFor } from '../demo'
 import { actors } from '../actors'
@@ -50,7 +51,10 @@ function Preview({ file }: { file: File }) {
 export function RecordCard({ onClose, onVoices, onModel }: { onClose: () => void; onVoices: () => void; onModel: () => void }) {
   const r = useRecording(), { scene } = useScene(), conv = useConversation(), speech = useActiveSpeech(), brain = useBrainConfig(), sounds = useRemoteSounds()
   useMixer(); useAccount()
-  const [mic, setMic] = useState(false), [withTalk, setWithTalk] = useState(true)
+  const devices = useInputs()
+  const [mic, setMic] = useState(false), [micTouched, setMicTouched] = useState(false), [withTalk, setWithTalk] = useState(true)
+  useEffect(() => { void prepareRecordingInput() }, [])
+  useEffect(() => { if (!micTouched) setMic(includeMicByDefault()) }, [devices, micTouched])
   const voiced = participants(scene).filter((c) => c.lines === 'ai' || (c.lines === 'me' && c.readAloud))
   // the demo's lines are recordings, whatever the voice settings say
   const demo = brain.kind === 'demo' && !!demoFor(participants(scene))
@@ -80,7 +84,7 @@ export function RecordCard({ onClose, onVoices, onModel }: { onClose: () => void
         </ul>}
         {/* (they are talking already: nothing to start) */}
         {!conv.running && voiced.some((c) => c.lines === 'ai') && <label className="switch"><span>{tr("同时开始对话")}</span><input type="checkbox" checked={withTalk} onChange={(e) => setWithTalk(e.target.checked)} /><i /></label>}
-        <label className="switch" title={tr("建议戴耳机")}><span>{tr("录进麦克风")}</span><input type="checkbox" checked={mic} onChange={(e) => setMic(e.target.checked)} /><i /></label>
+        <label className="switch" title={tr("建议戴耳机")}><span>{tr("录进麦克风")}</span><input type="checkbox" checked={mic} onChange={(e) => { setMicTouched(true); setMic(e.target.checked); setRecordMic(e.target.checked) }} /><i /></label>
         <div className="row end">
           {modelFirst
             ? <button className="primary" onClick={onModel}>{tr('设置模型')}</button>

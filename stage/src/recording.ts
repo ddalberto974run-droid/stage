@@ -12,6 +12,7 @@ import { registerRecording } from './sessions/recordingOutput'
 import { renderTake, videoCodecs, type Made } from './render'
 import { store } from './scene'
 import { MAX_SECONDS, record, type Recorder, type Take } from './tape'
+import { prepareRecordingInput } from './devices'
 import { onMsg, outputOpen } from './link'
 import { makingVideo } from './quality'
 
@@ -72,6 +73,7 @@ export const rec = {
     const { width, height } = store.get()
     if (!(await videoCodecs(width, height).catch(() => null))) { set({ phase: 'error', error: tr("这台设备做不了 MP4 视频，没法录制。更新浏览器或系统后再试") }); return }
     try {
+      if (o.mic) await prepareRecordingInput()
       recorder = await record(o.mic, (error) => set({ error: error?.message ?? '' }), () => void rec.stop())
     } catch (e) {
       set({ phase: 'error', error: o.mic ? tr("麦克风没有打开：{0}", (e as Error).message) : (e as Error).message })
