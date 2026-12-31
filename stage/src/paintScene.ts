@@ -8,6 +8,7 @@ import type { Scene } from './scene'
 import type { Conv } from './tape'
 import type { Live } from './widgetFeed'
 import { paintWidget } from './widgetPaint'
+import { cropIsWide, type Crop } from './debate'
 
 /** at a moment: each character's canvas as drawn then (none: it isn't there), where its head and hands are, what the
  *  lines and the overlays show; t: seconds on the lines' clock, now: the overlays' clock. clear: a transparent stage
@@ -15,8 +16,23 @@ import { paintWidget } from './widgetPaint'
 export type Moment = {
   pictures: Map<string, HTMLImageElement>; canvas: (id: string) => HTMLCanvasElement | undefined; parts: (id: string) => AnchorSource | undefined
   conv: Conv; spans: Spans; t: number; live: Live; now: number; clear?: boolean
+  /** debate camera: a crop of the stage, same aspect; omitted or wide: the whole stage */
+  crop?: Crop
 }
 export function paintScene(g: CanvasRenderingContext2D, scene: Scene, m: Moment) {
+  const crop = m.crop
+  if (crop && !cropIsWide(crop, scene.width, scene.height)) {
+    g.save()
+    g.beginPath(); g.rect(0, 0, scene.width, scene.height); g.clip()
+    const z = scene.width / crop.w
+    g.scale(z, z); g.translate(-crop.x, -crop.y)
+    paintStage(g, scene, m)
+    g.restore()
+    return
+  }
+  paintStage(g, scene, m)
+}
+function paintStage(g: CanvasRenderingContext2D, scene: Scene, m: Moment) {
   if (!m.clear || scene.background !== 'transparent') paintBackground(g, scene.background, scene.width, scene.height, m.pictures)
   for (const it of scene.items) {
     if (it.hidden) continue

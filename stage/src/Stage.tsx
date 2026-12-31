@@ -14,7 +14,7 @@ import { AssetImage, imageBackground, usePicture } from './assets'
 import { can, formatOf } from './bodies'
 import { Actor, actors, crowdedOut, onActors, refused } from './actors'
 import { crowd, onLend, onRetry, useCrowded, useLent } from './contexts'
-import { talk, useConversation } from './conversation'
+import { conversation, talk, useConversation } from './conversation'
 import { DRIVERS, KIND_LABEL, LINES, store, useScene, type CharacterItem, type Item, type SubtitleItem, type TextItem } from './scene'
 import { estimate } from './speech'
 import { geometryBounds, imageGeometry, localPoint, moveImage, turn } from './attachments'
@@ -29,6 +29,9 @@ import { WidgetView } from './WidgetView'
 import { WipeLayer } from './WipeLayer'
 import { WIDGET_LABEL } from './widgets'
 import { toolbarPlace } from './toolbarPlace'
+import { cropTransform, wideCrop, type Crop } from './debate'
+import { CameraDirector } from './cameraDirector'
+import { speechNow } from './speechEvents'
 
 export type Insets = { top: number; right: number; bottom: number; left: number }
 export type Zoom = 'fit' | number
@@ -44,6 +47,29 @@ export type MenuAt = { id: string; x: number; y: number }
 type Guide = { axis: 'x' | 'y'; at: number }
 type Handle = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w'
 export const ZOOMS = [0.25, 0.33, 0.5, 0.67, 0.75, 1, 1.25, 1.5, 2]
+
+/** debate camera while the picture goes out (show / output): follow whoever speaks, else the wide shot */
+function useDebateCrop(scene: { width: number; height: number; debate?: import('./debate').Debate; items: readonly { id: string; kind: string; hidden?: boolean; x: number; y: number; w: number; h: number }[] }, live: boolean): Crop {
+  const [crop, setCrop] = useState<Crop>(() => wideCrop(scene.width, scene.height))
+  const cam = useRef(new CameraDirector())
+  const debateOn = !!scene.debate?.on && scene.debate.follow !== false
+  useEffect(() => { cam.current.reset() }, [scene.width, scene.height, debateOn, scene.debate?.transition])
+  useEffect(() => {
+    if (!live || !debateOn) { setCrop(wideCrop(scene.width, scene.height)); return }
+    let raf = 0
+    const t0 = performance.now()
+    const tick = () => {
+      const line = conversation().speaking
+      const cue = speechNow()
+      const who = (cue.playing ? cue.who : null) ?? line?.who ?? [...actors.values()].find((a) => a.speaking)?.item.id ?? null
+      setCrop(cam.current.step((performance.now() - t0) / 1000, { speaker: who, to: line?.to ?? cue.to, playingFor: 0 }, store.get()))
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [live, debateOn, scene.width, scene.height])
+  return live && debateOn ? crop : wideCrop(scene.width, scene.height)
+}
 
 /** mark: the LivLiv mark in the corner (the output window on livliv.ai/stage on the free plan, outputFeed.ts).
  *  `bar`: where the bar over the stage ends, for the selection's toolbar to stay clear of it */
@@ -71,9 +97,12 @@ export function Stage({ insets, empty, onMenu, zoom, setZoom, mark = false, bar 
   const w = scene.width * s, h = scene.height * s
   const left = insets.left + pad + Math.max(0, (availW - w) / 2), top = insets.top + pad + Math.max(0, (availH - h) / 2)
   const zoomed = edit && (w > availW + 1 || h > availH + 1)
+  const crop = useDebateCrop(scene, !edit)
+  const cam = cropTransform(crop, scene.width)
+  const view = s * cam.zoom
 
   const deselect = (e: RPointerEvent) => { if (e.target === e.currentTarget) store.select(null) }
-  const drag = useDrag(s, setGuides)
+  const drag = useDrag(view, setGuides)
   // a hidden character has its frame too: its toolbar is where it is brought back
   const sel = edit ? scene.items.find((i) => i.id === selected && (!i.hidden || i.kind === 'character')) : undefined
   const background = usePicture(scene.backgroundAsset), backgroundValue = scene.backgroundAsset ? background.url ? imageBackground(background.url) : '#f7f4ef' : scene.background
@@ -85,9 +114,11 @@ export function Stage({ insets, empty, onMenu, zoom, setZoom, mark = false, bar 
     <div className={`stage-box ${mode}`} ref={box} onPointerDown={deselect} style={{ overflow: zoomed ? 'auto' : 'hidden' }}>
       {zoomed && <div className="scroll-size" style={{ width: left + w + pad + insets.right, height: top + h + pad + foot + insets.bottom }} onPointerDown={deselect} />}
       <div className="stage" style={{ width: scene.width, height: scene.height, transform: `scale(${s})`, left, top, ...bg }} onPointerDown={deselect}>
-        {scene.items.map((it) => (it.kind === 'character' || !it.hidden) && <Placed key={it.id} item={it} edit={edit} scale={s} drag={drag} onMenu={onMenu} onHover={setHover} />)}
-        <ThrowLayer w={scene.width} h={scene.height} scale={s} />
-        <WipeLayer scene={scene} scale={s} />
+        <div className="stage-world" style={{ width: scene.width, height: scene.height, transform: cam.transform, transformOrigin: '0 0' }}>
+          {scene.items.map((it) => (it.kind === 'character' || !it.hidden) && <Placed key={it.id} item={it} edit={edit} scale={view} drag={drag} onMenu={onMenu} onHover={setHover} />)}
+          <ThrowLayer w={scene.width} h={scene.height} scale={view} />
+          <WipeLayer scene={scene} scale={s} />
+        </div>
         {showsAI(scene) && <AiLabel w={scene.width} h={scene.height} />}
         {mark && <Mark w={scene.width} h={scene.height} />}
       </div>

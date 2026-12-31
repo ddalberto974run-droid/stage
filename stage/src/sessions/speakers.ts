@@ -6,6 +6,8 @@ import type { Talk } from '../scene'
 import { chance } from './chance'
 import { freePick, nextSpeaker, type Speaker } from './order'
 import { order } from './run'
+import { readDebate, type Debate } from '../debate'
+import { debateNext } from '../speechDirector'
 
 /** you picked this character to speak next (null: no pick) */
 export function pick(id: string | null) { order.forced = id }
@@ -18,8 +20,11 @@ export function takePick() {
   return id
 }
 /** who speaks next by the stage's talk order, your pick first (taken) */
-export function byOrder<T extends Speaker>(talk: Pick<Talk, 'order' | 'host'>, cast: T[], lines: Pick<Line, 'who' | 'to'>[]): T | null {
-  const who = nextSpeaker(talk, cast, { lines, lastTurn: order.lastTurn, skipped: order.skipped, forced: order.forced }, chance)
+export function byOrder<T extends Speaker>(talk: Pick<Talk, 'order' | 'host'>, cast: T[], lines: Pick<Line, 'who' | 'to'>[], debate?: Debate): T | null {
+  const rules = readDebate(debate)
+  const who = rules.on
+    ? debateNext(cast, lines, rules, order.forced, order.skipped)
+    : nextSpeaker(talk, cast, { lines, lastTurn: order.lastTurn, skipped: order.skipped, forced: order.forced }, chance)
   order.forced = null
   return who
 }

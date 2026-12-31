@@ -105,7 +105,7 @@ export function PhoneIntro({ onDemo }: { onDemo: () => Promise<void> }) {
         <button type="submit" className="primary icon" aria-label={tr('发送')} disabled={!line.trim() || sending}>{sending ? <LoaderCircle size={15} className="spin" /> : <SendHorizontal size={15} />}</button>
       </form>
       {chatError && <p className="hint error" role="alert">{chatError}</p>}
-    </div> : features.host === 'site' ? <a className="button primary phone-signin" href={signInUrl()}><MessageCircle size={14} />{tr('登录即可在手机和角色聊天')}</a> : null}
+    </div> : features.host === 'site' && features.points ? <a className="button primary phone-signin" href={signInUrl()}><MessageCircle size={14} />{tr('登录即可在手机和角色聊天')}</a> : null}
     <p className="hint">{tr('编辑、摄像头和接模型，请在电脑上打开这个页面。')}</p>
     <button onClick={() => void copy()}>{copied ? <Check size={14} /> : <Copy size={14} />}{tr(copied ? '已复制' : '复制链接')}</button>
   </div>

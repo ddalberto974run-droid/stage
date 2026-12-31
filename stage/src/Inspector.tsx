@@ -41,6 +41,8 @@ import { CardImport } from './CardImport'
 import { CARD_LIMITS } from './characterCard'
 import { SITE } from './host'
 import { can } from './bodies/formats'
+import { readDebate } from './debate'
+import { cameraManual, setCameraManual } from './cameraDirector'
 
 /** what the panel is of: the stage, or what is selected */
 export const settingsLabel = (item?: Item) => tr(item ? ({ character: '角色设置', subtitle: '字幕设置', text: '文字设置', image: '图片设置', widget: '直播素材设置' })[item.kind] : '舞台设置')
@@ -417,8 +419,28 @@ function SceneSettings() {
         ? <Switch label={tr("抖音 / TikTok 界面遮罩")} on={scene.mask} set={(mask) => store.set({ mask })} hint={tr("顶栏、评论区和右侧按钮会盖住的地方")} />
         : <Switch label={tr("9:16 裁切框")} on={scene.crop} set={(crop) => store.set({ crop })} hint={tr("剪竖屏时留下的部分")} />}
     </Section>
+    <DebateSettings />
     <Layers />
   </>
+}
+
+function DebateSettings() {
+  const { scene } = useScene(), debate = readDebate(scene.debate)
+  return <Section title={tr("辩论")}>
+    <Switch label={tr("辩论模式")} on={debate.on} set={(on) => store.setDebate({ on })} hint={tr("台上围成半圆，镜头跟着说话的人；关掉后仍可改回原来的一排")} />
+    {debate.on && <>
+      <div className="field"><span>{tr("站位")}</span><Seg value={debate.layout} options={[{ id: 'circle' as const, label: '半圆' }, { id: 'line' as const, label: '一排' }]} set={(layout) => store.setDebate({ layout })} /></div>
+      <Switch label={tr("镜头跟随说话的人")} on={debate.follow} set={(follow) => store.setDebate({ follow })} hint={tr("没人说话时回到全景；很短的一句不会切镜头")} />
+      {debate.follow && <div className="field"><span>{tr("转场")}</span><Seg value={debate.transition} options={[{ id: 'ease' as const, label: '平滑' }, { id: 'cut' as const, label: '切换' }]} set={(transition) => store.setDebate({ transition })} /></div>}
+      <Slider label={tr("镜头最短停留")} value={debate.minHold} min={0.5} max={6} step={0.5} show={`${debate.minHold} s`} set={(minHold) => store.setDebate({ minHold })} />
+      <Slider label={tr("转场时长")} value={debate.easeMs} min={0} max={1500} step={50} show={`${debate.easeMs} ms`} set={(easeMs) => store.setDebate({ easeMs })} />
+      <Slider label={tr("安静后回全景")} value={debate.silenceWide} min={0.5} max={5} step={0.5} show={`${debate.silenceWide} s`} set={(silenceWide) => store.setDebate({ silenceWide })} />
+      <Slider label={tr("单句最长")} value={debate.maxUtterance} min={15} max={90} step={5} show={`${debate.maxUtterance} s`} set={(maxUtterance) => store.setDebate({ maxUtterance })} />
+      <div className="field"><span>{tr("手动镜头")}</span>
+        <Seg value={cameraManual()?.shot ?? 'auto'} options={[{ id: 'auto', label: '自动' }, { id: 'wide', label: '全景' }, { id: 'close', label: '近景' }, { id: 'duo', label: '双人' }]} set={(shot) => setCameraManual(shot === 'auto' ? null : { shot: shot as 'wide' | 'close' | 'duo' })} />
+      </div>
+    </>}
+  </Section>
 }
 
 const KIND_ICON = { character: UserRound, subtitle: Captions, text: Type, image: ImageIcon, widget: Radio }

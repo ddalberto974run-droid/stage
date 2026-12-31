@@ -32,8 +32,7 @@ export type Features = {
   games: boolean
   /** 联播 (a friend's character on your stage): anywhere but the site */
   collab: boolean
-  /** LivLiv's points model and voices: the site (its sign-in) and the desktop app (a connect code); a copy hosted
-   *  elsewhere has no LivLiv account */
+  /** LivLiv's points model and voices. This personal fork keeps it off everywhere: own keys, local models, no membership. */
   points: boolean
   /** hotkeys that work while another window has the keyboard (the desktop app) */
   globalHotkeys: boolean
@@ -57,7 +56,7 @@ export function detectFeatures(from: { siteBuild: boolean; appScheme: boolean; b
     vision: !!bridge?.vision,
     games: !!bridge?.airiGame,
     collab: host !== 'site',
-    points: host !== 'selfhosted',
+    points: false,
     globalHotkeys: !!bridge,
     tracking: !!bridge?.tracking && !!bridge.onMotion,
     appScheme,

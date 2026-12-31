@@ -9,6 +9,8 @@ import { paintMark, pictures, spans } from './paint'
 import { paintScene } from './paintScene'
 import { takeLimit } from './recording'
 import { characters, store } from './scene'
+import { CameraDirector } from './cameraDirector'
+import { readDebate } from './debate'
 import { liveNow } from './widgetFeed'
 
 export async function scenePicture(): Promise<File> {
@@ -21,7 +23,11 @@ export async function scenePicture(): Promise<File> {
   const canvas = document.createElement('canvas'), g = canvas.getContext('2d')!, { lines, speaking } = conversation(), conv = { t: 0, lines, speaking }
   canvas.width = scene.width; canvas.height = scene.height
   // a line being said is there whole; one said before isn't
-  paintScene(g, scene, { pictures: images, canvas: (id) => stills.get(id) ?? undefined, parts: (id) => actors.get(id)?.player, conv, spans: spans([conv]), t: 1e6, live: liveNow(), now: Date.now(), clear: true })
+  const camera = new CameraDirector(), who = speaking?.who ?? null
+  const hold = readDebate(scene.debate).minHold
+  camera.step(0, { speaker: who, to: speaking?.to ?? null, playingFor: 0 }, scene)
+  const crop = camera.step(hold + 0.05, { speaker: who, to: speaking?.to ?? null, playingFor: hold + 0.05 }, scene)
+  paintScene(g, scene, { pictures: images, canvas: (id) => stills.get(id) ?? undefined, parts: (id) => actors.get(id)?.player, conv, spans: spans([conv]), t: 1e6, live: liveNow(), now: Date.now(), clear: true, crop })
   if (takeLimit().mark) paintMark(g, scene.width, scene.height)
   const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/png'))
   if (!blob) throw new Error(tr('这张图没有存成'))

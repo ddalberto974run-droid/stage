@@ -2,10 +2,12 @@
 // and whether a newly placed one stands over another. Pure: test/arrange.test.ts.
 // The shapes it reads, not scene.ts's types (scene.ts uses this): a stage's size and items with a place, characters,
 // and the bubbles that follow them
+import { debateLayout, type Debate } from './debate'
+
 type Box = { id: string; kind: string; x: number; y: number; w: number; h: number }
-type Figure = Box & { kind: 'character'; hidden?: boolean }
+type Figure = Box & { kind: 'character'; hidden?: boolean; mirror?: boolean }
 type Bubble = Box & { kind: 'subtitle'; of: string; size: number }
-type Stage<I extends Box> = { width: number; height: number; items: readonly I[] }
+type Stage<I extends Box> = { width: number; height: number; items: readonly I[]; debate?: Debate }
 
 const characters = <I extends Box>(s: Stage<I>) => s.items.filter((i): i is I & Figure => i.kind === 'character')
 
@@ -15,8 +17,14 @@ const characters = <I extends Box>(s: Stage<I>) => s.items.filter((i): i is I & 
  *  the frame's width takes; the back rows stand higher, a little smaller and drawn behind, each staggered against the
  *  row in front so its faces show; the front row has the ones left over. A half-body's bottom edge is a straight cut, so
  *  none ends inside the frame: the back row stands on the bottom edge and the rows in front stand lower, cut by it.
- *  Bubbles are no wider than the space between characters, so they don't cover each other */
+ *  Bubbles are no wider than the space between characters, so they don't cover each other.
+ *  Debate mode (`debate.on` and layout circle): an arc facing the camera, left facing right, right facing left. */
 export function arrange<I extends Box>(s: Stage<I>): I[] {
+  if (debateLayout(s) === 'circle') return arrangeCircle(s)
+  return arrangeLine(s)
+}
+
+function arrangeLine<I extends Box>(s: Stage<I>): I[] {
   const cs = characters(s).sort((a, b) => (a.x + a.w / 2) - (b.x + b.w / 2)), n = cs.length
   if (!n) return [...s.items]
   const W = s.width, H = s.height
@@ -51,6 +59,42 @@ export function arrange<I extends Box>(s: Stage<I>): I[] {
       placed.set(c.id, { ...c, w, h, x: Math.round(cx - w / 2), y: H - h }); room.set(c.id, n > 1 ? step : W)
     })
   }
+  return finish(s, placed, room, drawn)
+}
+
+/** debate: a half-circle / arc facing the camera. The centre of the arc stands a little further back (higher, slightly
+ *  smaller); the sides come forward. Left of centre faces right (`mirror`), right of centre faces left. Works for 2–8
+ *  and still places a larger cast on the same arc. */
+function arrangeCircle<I extends Box>(s: Stage<I>): I[] {
+  const cs = characters(s).sort((a, b) => (a.x + a.w / 2) - (b.x + b.w / 2)), n = cs.length
+  if (!n) return [...s.items]
+  const W = s.width, H = s.height, tall = H > W
+  const aspect = Math.max(...cs.map((c) => c.w / c.h))
+  const fitH = Math.round((W * (n === 1 ? 0.7 : tall ? 0.78 : 0.92) / Math.max(n * (tall ? 0.42 : 0.5), 1.4)) / aspect)
+  const h0 = Math.min(Math.round(H * (n <= 2 ? (tall ? 0.42 : 0.74) : n <= 4 ? (tall ? 0.36 : 0.66) : n <= 6 ? (tall ? 0.32 : 0.58) : (tall ? 0.28 : 0.52))), fitH)
+  const rx = W * (tall ? 0.28 : 0.38), lift = H * (tall ? 0.12 : 0.07)
+  const placed = new Map<string, I & Figure>(), room = new Map<string, number>()
+  cs.forEach((c, i) => {
+    const t = n === 1 ? 0.5 : i / (n - 1)
+    const a = Math.PI * (1 - t)  // π left … 0 right
+    const back = Math.sin(a)  // 0 at the sides, 1 at the centre of the arc
+    const h = Math.round(h0 * (1 - 0.08 * back)), w = Math.round(h * c.w / c.h)
+    const cx = W / 2 + Math.cos(a) * rx
+    const y = Math.round(H - h - back * lift)
+    const mid = (n - 1) / 2
+    const mirror = n === 1 ? !!c.mirror : i < mid - 0.01
+    placed.set(c.id, { ...c, w, h, x: Math.round(clamp(cx - w / 2, 0, W - w)), y: Math.round(clamp(y, 0, H - h)), mirror })
+    room.set(c.id, n > 1 ? Math.max(w, (2 * rx) / Math.max(1, n - 1) * 1.15) : W)
+  })
+  // further characters (higher on the stage) drawn first
+  const drawn = [...cs].sort((a, b) => (placed.get(a.id)!.y + placed.get(a.id)!.h) - (placed.get(b.id)!.y + placed.get(b.id)!.h))
+  return finish(s, placed, room, drawn)
+}
+
+const clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n))
+
+function finish<I extends Box>(s: Stage<I>, placed: Map<string, I & Figure>, room: Map<string, number>, drawn: (I & Figure)[] | null): I[] {
+  const W = s.width, H = s.height
   const fit = (i: I) => {
     if (i.kind !== 'subtitle') return i
     const b = i as I & Bubble, c = placed.get(b.of)

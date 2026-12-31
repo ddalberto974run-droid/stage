@@ -75,7 +75,7 @@ export function RecordCard({ onClose, onVoices, onModel }: { onClose: () => void
         <p className="hint num record-spec">{[`${scene.width} × ${scene.height}`, '30 fps', 'MP4',
           ...(features.host === 'site' ? [most.seconds < 60 ? tr("最长 {0} 秒", most.seconds) : tr("最长 {0} 分钟", Math.round(most.seconds / 60)), ...(most.mark ? [tr("LivLiv 标记")] : [])] : [])].join(' · ')}</p>
         {scene.background === 'transparent' && <p className="hint">{tr("透明背景会录成绿幕")}</p>}
-        {features.host === 'site' && most.mark && <p className="hint"><a href="/pricing" target="_blank" rel="noopener">{tr("会员录 5 分钟，没有标记")}<ExternalLink size={11} /></a></p>}
+        {features.points && features.host === 'site' && most.mark && <p className="hint"><a href="/pricing" target="_blank" rel="noopener">{tr("会员录 5 分钟，没有标记")}<ExternalLink size={11} /></a></p>}
         {voiced.length + friends.length > 0 && <ul className="record-voices" aria-label={tr("谁的声音录得进去")}>
           {voiced.map((c) => heard(c)
             ? <li key={c.id}><Volume2 size={14} /><div><b>{c.name}</b><span>{tr("声音会录进视频")}</span></div></li>

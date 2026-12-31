@@ -17,7 +17,7 @@ import { desktopFetch, timedOut, unreachable } from './request'
 import { features } from './core/platform'
 import { clearKey, readKeyed, writeKeyed } from './core/secrets'
 import type { PrefKey } from './core/prefs'
-import { ageGate, hasSession, onAccount, refresh, sessionToken, signedIn } from './livliv'
+import { ageGate, onAccount, refresh, sessionToken, signedIn } from './livliv'
 import { demoReply } from './demo'
 import { LENGTHS, type CharacterItem, type Talk } from './scene'
 import { conversationContext, type ConversationSummary } from './chatContext'
@@ -88,14 +88,11 @@ function load(): { text: boolean; own: ModelConfig } {
   const c = read(KEY)
   // earlier versions saved the demo in the model's place, and the model set up before it apart
   const own = asModel(c) ?? asModel(read(LAST_MODEL)) ?? UNSET
-  if (c?.kind === 'livliv') return { text: features.points, own }
+  if (c?.kind === 'livliv') return { text: false, own }
   if (c?.kind === 'openai' || c?.kind === 'demo') return { text: false, own }
-  // nothing chosen yet: on livliv.ai, livliv.ai (by its sign-in: someone signed in goes straight to AI live); in the
-  // desktop app livliv.ai too when it keeps a sign-in (else as below, until one: see the end of this file); elsewhere a
-  // model of one's own still to be set up
-  return { text: features.points && (features.host === 'site' || (features.shell && hasSession())), own }
+  // nothing chosen yet: a model of one's own still to be set up (Ollama, LM Studio, or an OpenAI-compatible key)
+  return { text: false, own }
 }
-const chosen = () => { try { return !!localStorage.getItem(KEY) } catch { return false } }
 const loaded = load()
 /** livliv.ai's text as chosen */
 let choice = { text: loaded.text }
@@ -207,7 +204,6 @@ export function saveBrainConfig(c: ModelConfig | LivLivConfig) {
 // chosen yet (as it is from the start for someone who comes back signed in); the rest follows the sign-in (livlivNow)
 onAccount(() => {
   if (signedIn() && wanted) { wantLivLiv(false); setLivLiv({ text: true, voice: true }); return }
-  if (features.shell && signedIn() && !chosen() && !own.provider && !choice.text) { choice = { text: true }; changed(); return }
   changed()
 })
 

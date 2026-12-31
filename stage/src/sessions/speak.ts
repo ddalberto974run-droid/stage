@@ -32,6 +32,8 @@ import { untilFree, waitWhile } from './wake'
 import { sayEach } from './stream'
 import { bySentence as sentenceBySentence } from './voicing'
 import { brainNow } from './spend'
+import { readDebate } from '../debate'
+import { contextStable } from '../speechDirector'
 
 /** the lines a 对谈 runs to: a prepared demo always reaches its ending, paid conversations keep the user's limit */
 export const turnLimit = () => linesFor(loadBrainConfig().kind === 'demo' ? demoFor(voices())?.script.lines.length : undefined, conversation().limit)
@@ -145,7 +147,9 @@ function makeAhead(run: Run) {
   if (conversation().mode !== 'conversation' || run.ahead || current() !== run || run.single || !last || inbox.has(YOURS) || conversation().turns >= turnLimit()) return
   const cfg = run.airi?.model ?? brainOf(run)
   if (!brainReady(cfg) || (cfg.kind !== 'demo' && t.interrupt)) return
-  const who = cfg.kind === 'demo' ? demoSpeaker(voices(), conversation().lines) : byOrder(store.get().talk, voices(), conversation().lines)
+  const debate = readDebate(store.get().debate)
+  if (debate.on && !contextStable(conversation().lines, t.interrupt)) return
+  const who = cfg.kind === 'demo' ? demoSpeaker(voices(), conversation().lines) : byOrder(store.get().talk, voices(), conversation().lines, store.get().debate)
   if (!who) return
   if (who.lines !== 'ai') { pick(who.id); return }  // your turn is next: nothing to make, and it stays next
   if (run.switching) return

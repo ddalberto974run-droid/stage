@@ -25,7 +25,7 @@ export function duetPolicy(run: Run, env: Env, open: Policy['open'], close?: Pol
       // the demo goes by its script, and ends with it
       const demo = env.demo(), scripted = demo ? demo.speaker() : null
       if (scripted === undefined) return { end: true }
-      const who = scripted ?? env.ahead(run) ?? byOrder(env.talk(), env.cast(), env.state().lines)
+      const who = scripted ?? env.ahead(run) ?? byOrder(env.talk(), env.cast(), env.state().lines, env.debate?.())
       if (!who) throw new Error(tr("舞台上还没有会说话的角色"))
       return who.lines === 'me' ? { yours: who } : { speak: who }
     },

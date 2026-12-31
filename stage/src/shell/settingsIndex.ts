@@ -21,6 +21,7 @@ export const SETTINGS_INDEX: SettingsEntry[] = [
   { label: '一个密钥用于全部', words: '密钥 共用 key', tab: 'ai', section: 'speech' },
   { label: '实时通话', words: '实时 通话 realtime 语音通话', tab: 'ai', section: 'realtime' },
   { label: '界面语言', words: '语言 language 中文 english 日本語', tab: 'general' },
+  { label: '辩论模式', words: '辩论 debate 半圆 镜头 跟随 说话 camera', tab: 'general' },
   { label: '画面质量', words: '画质 质量 quality', tab: 'general' },
   { label: '标出「AI 主播」', words: 'ai 标识 标注 label', tab: 'general', site: false },
   { label: '手机与网络追踪', words: '手机 vmc 面捕 追踪 iphone tracking', tab: 'general', desktop: 'shell' },
@@ -28,7 +29,7 @@ export const SETTINGS_INDEX: SettingsEntry[] = [
   { label: 'Neuro 游戏', words: 'neuro 游戏 game', tab: 'general', desktop: 'shell' },
   { label: '恢复默认设置', words: '重置 恢复 reset', tab: 'general' },
   { label: '全局热键', words: '热键 快捷键 hotkey', tab: 'hotkeys', desktop: 'hotkeys' },
-  { label: 'livliv.ai 帐号', words: '帐号 账号 登录 积分 livliv account', tab: 'account' },
+  { label: 'livliv.ai 帐号', words: '帐号 账号 登录 积分 livliv account', tab: 'account', points: true },
 ]
 
 /** entries usable on this host: hides desktop-only stubs on the web */

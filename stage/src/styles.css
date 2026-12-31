@@ -204,6 +204,7 @@ html.title-bar .tab-gate::before { content: ''; position: absolute; inset: 0 0 a
 .stage-box { position: absolute; inset: 0; isolation: isolate; user-select: none; }
 .scroll-size { position: absolute; left: 0; top: 0; }
 .stage { position: absolute; transform-origin: 0 0; overflow: hidden; }
+.stage-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 /* over the picture, sized in stage pixels (paint.ts draws the same into recordings) */
 .ai-label { position: absolute; z-index: 1; padding: .3em .75em; border-radius: 999px; background: rgb(0 0 0 / .42); color: #fff; font-weight: 650; line-height: 1.25; white-space: nowrap; pointer-events: none; }
 .throw-layer { position: absolute; left: 0; top: 0; pointer-events: none; }

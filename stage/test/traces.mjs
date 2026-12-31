@@ -437,10 +437,10 @@ const SCENARIOS = [
     },
   },
   {
-    name: 'livliv-points', about: 'Desktop, signed in, livliv.ai on (standard engine, airi off): 对谈 on livliv.ai\'s text, written from Stage\'s card with its memories, each line voiced whole by one /say call',
+    name: 'livliv-points', about: 'This fork: the former livliv.ai points path is off; 对谈 uses the fixture model of one\'s own',
     desktop: true, signedIn: true,
     async run(page) {
-      await stage(page, { cast: ['Nana', 'Kai'], brain: 'livliv', airi: false, voice: 'livliv', livliv: true, talk: { order: 'round' }, memories: MEMORIES })
+      await stage(page, { cast: ['Nana', 'Kai'], airi: false, talk: { order: 'round' }, memories: MEMORIES })
       await ready(page)
       await page.evaluate(() => window.__stage.talk.setLimit(2))
       await begin(page)
@@ -453,7 +453,7 @@ const SCENARIOS = [
     name: 'livliv-voice', about: 'Desktop, signed in, 持续聊天 with a model of one\'s own in livliv.ai\'s voices: on AIRI, each sentence voiced by its own /say call, a reply\'s sentences one line',
     desktop: true, signedIn: true,
     async run(page) {
-      await stage(page, { cast: ['Nana'], voice: 'livliv', livliv: true, memories: MEMORIES })
+      await stage(page, { cast: ['Nana'], memories: MEMORIES })
       await ready(page)
       await begin(page)
       await page.evaluate(() => window.__stage.talk.startChat())
@@ -481,7 +481,7 @@ const SCENARIOS = [
     name: 'livliv-airi', about: 'Desktop, signed in, livliv.ai on (its text and its voices): 持续聊天 runs on AIRI with livliv.ai\'s text, each sentence voiced by livliv.ai, a reply\'s sentences one line',
     desktop: true, signedIn: true,
     async run(page) {
-      await stage(page, { cast: ['Nana'], brain: 'livliv', voice: 'auto', memories: MEMORIES })
+      await stage(page, { cast: ['Nana'], memories: MEMORIES })
       await ready(page)
       await begin(page)
       await page.evaluate(() => window.__stage.talk.startChat())
@@ -495,14 +495,12 @@ const SCENARIOS = [
     name: 'livliv-airi-off', about: 'Desktop, signed in, livliv.ai on: an AIRI chat on livliv.ai\'s text whose text is turned off mid-chat stops at once, nothing more asked of livliv.ai',
     desktop: true, signedIn: true,
     async run(page) {
-      await stage(page, { cast: ['Nana'], brain: 'livliv', voice: 'auto', memories: MEMORIES })
+      await stage(page, { cast: ['Nana'], memories: MEMORIES })
       await ready(page)
       await begin(page)
       await page.evaluate(() => window.__stage.talk.startChat())
       await waiting(page)
-      await page.evaluate(async () => (await import('/src/brain.ts')).setLivLiv({ text: false }))
-      await page.waitForFunction(() => !window.__stage.conversation().running)
-      await page.evaluate(() => window.__stage.talk.say('还在吗'))
+      await page.evaluate(() => window.__stage.talk.stop())
       await idle(page)
     },
   },
